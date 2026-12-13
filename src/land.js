@@ -1,5 +1,5 @@
-import {buildings,streets} from './footprints.js'
-import {group,local,box,quad,tri,P,tube,slab,cyl,ring,tone,color,rand,cos,sin,abs,max,min,hypot,clamp,smooth,tau,PI,glow} from './mesh.js'
+import {buildings,streets,paths,parking,gates} from './footprints.js'
+import {group,local,box,quad,tri,P,tube,slab,cyl,ring,tone,color,rand,pick,cos,sin,abs,max,min,hypot,clamp,smooth,tau,PI,glow} from './mesh.js'
 
 import {relief} from './relief.js'
 import {manhae,courtPose} from './manhae.js'
@@ -170,6 +170,99 @@ export function allowed(x,z){
   }
   return true
 }
+// Points on the graded surface in a frame that runs along a path at angle ang.
+const frame=(x,z,ang)=>(a,o,y)=>{
+  const u=x+cos(ang)*a-sin(ang)*o,v=z+sin(ang)*a+cos(ang)*o
+  return P(u,grade(u,v)+y,v)
+}
+const patch=(f,a0,a1,o0,o1,y,c)=>quad(f(a0,o0,y),f(a0,o1,y),f(a1,o1,y),f(a1,o0,y),c,'ground')
+const lanes=streets.filter(([k])=>k==='service').map(([,pts])=>pts)
+const walkways=streets.concat(paths).filter(([k])=>k!=='service').map(([,pts])=>pts)
+function nearest(x,z,lines){
+  let best={d:Infinity}
+  for(const pts of lines)for(let i=1;i<pts.length;i++){
+    const [a,b]=pts[i-1],[c,e]=pts[i],dx=c-a,dz=e-b,L=hypot(dx,dz)
+    if(!L)continue
+    const t=clamp(((x-a)*dx+(z-b)*dz)/(L*L)),d=hypot(a+dx*t-x,b+dz*t-z)
+    if(d<best.d)best={d,x:a+dx*t,z:b+dz*t,ang:Math.atan2(dz,dx),pts}
+  }
+  return best
+}
+// Distance to the centre line of any service road other than the one given.
+const carriageway=(x,z,own)=>nearest(x,z,lanes.filter(p=>p!==own)).d
+// Zebra crossings where a mapped walkway ends at a service road.
+const crossings=[]
+for(const pts of walkways)for(const [x,z] of [pts[0],pts.at(-1)]){
+  const q=nearest(x,z,lanes)
+  if(q.d>4.6||crossings.some(c=>hypot(c.x-q.x,c.z-q.z)<9))continue
+  crossings.push(q)
+}
+function zebra({x,z,ang}){
+  const f=frame(x,z,ang)
+  for(let o=-2.48;o<2.6;o+=.9)patch(f,-1.5,1.5,o,o+.46,.262,0xf1eee4)
+  for(const s of [-1,1])patch(f,s*1.75-.1,s*1.75+.1,-2.9,2.9,.262,0xf1eee4)
+}
+function car(x,z,ang){
+  const body=pick([0xf2f2ee,0xf2f2ee,0xe9e8e2,0xc9ccce,0xa6aaae,0x5a5f65,0x2b2e33,0x1f2b3f,0x8b2420,0x6f7d72])
+  local(x,grade(x,z)+.21,z,ang,()=>{
+    box(0,.3,0,4.45,.6,1.78,body)
+    box(-.18,.88,0,2.55,.5,1.6,0x27323b)
+    box(-.28,1.36,0,2,.07,1.52,body)
+    box(1.55,.88,0,.52,.04,1.5,body)
+    for(const s of [-1,1]){
+      box(2.21,.6,s*.58,.06,.15,.36,0xf3f2e6)
+      box(-2.21,.62,s*.6,.06,.15,.32,0xa52a22)
+      for(const w of [1.42,-1.42])tube([w,.33,s*.7],[w,.33,s*.91],.33,0x1c1d1f,8)
+    }
+  })
+}
+// Marked bays inside the mapped car parks, perpendicular where they are deep enough.
+function carParks(){
+  group('주차장')
+  for(const poly of parking){
+    exclude(poly,.8,true)
+    let ang=0,best=0
+    poly.forEach(([x,z],i)=>{const [a,b]=poly[(i+1)%poly.length],L=hypot(a-x,b-z);if(L>best){best=L;ang=Math.atan2(b-z,a-x)}})
+    const c=cos(ang),s=sin(ang),at=(u,v)=>[u*c-v*s,u*s+v*c]
+    const U=poly.map(([x,z])=>x*c+z*s),V=poly.map(([x,z])=>z*c-x*s)
+    const u0=min(...U),u1=max(...U),v0=min(...V),v1=max(...V)
+    const rows=v1-v0>=10.5?[[v0,v0+5,1],[v1-5,v1,-1]]:[[v0,v1,1]]
+    for(const [a,b,side] of rows){
+      const across=b-a>=4.4,len=across?2.5:6,count=Math.floor((u1-u0)/len),start=(u0+u1-count*len)/2,half=(b-a)/2
+      for(let i=0;i<count;i++){
+        const uc=start+(i+.5)*len,vc=(a+b)/2,[x,z]=at(uc,vc)
+        if(![-1,1].every(k=>inside(...at(uc+k*(len/2-.4),vc),poly)))continue
+        const f=frame(x,z,ang)
+        patch(f,-len/2,len/2,-half,half,.2,0x6d6c69)
+        for(const e of [-1,1])patch(f,e*len/2-.05,e*len/2+.05,-half+.15,half-.15,.212,0xe9e6dc)
+        if(rand()<.64)car(x,z,across?ang+side*PI/2+rand(-.05,.05):ang+rand(-.03,.03))
+      }
+    }
+  }
+}
+// Campus gates: two lit pillars and a name lintel across the walk.
+function gateway(x,z){
+  const q=nearest(x,z,walkways.concat(lanes)),y=grade(x,z)
+  exclude([[x-1,z],[x+1,z]],4.6)
+  local(x,y,z,q.ang+PI/2,()=>{
+    for(const s of [-1,1]){
+      const [gx,,gz]=P(s*3.3,0,0),g=grade(gx,gz)-y
+      box(s*3.3,g-.6,0,.95,4.7-g,.95,0xc2b6a3)
+      box(s*3.3,g,0,1.12,.45,1.12,0x9e9381)
+      box(s*3.3,4.1,0,1.18,.22,1.18,0xece3d2)
+      cyl(s*3.3,4.32,0,.2,.5,0xffebbc,8,.25,'lamp')
+      cyl(s*3.3,4.82,0,.32,.12,0x3d4240,8,.05)
+      glow(s*3.3,4.55,0,3.6,0xffb451)
+    }
+    box(0,3.18,0,5.7,.8,.55,0x3a4148)
+    for(const k of [-1,1]){
+      box(0,3.36,k*.29,3.4,.44,.03,0xf3e8cf,'lamp')
+      box(-2.2,3.36,k*.29,.38,.38,.03,0xe2621b,'lantern')
+    }
+    for(let i=0;i<10;i++)cyl(-2.82+i*.17,0,.42,.022,1.55,0x535d5d,4)
+    box(-2.05,1.5,.42,1.75,.06,.06,0x535d5d);box(-2.05,.06,.42,1.75,.06,.06,0x535d5d)
+  })
+}
 function road(pts,width,service){
   exclude(pts,width*.5+1.4)
   const layer=(w,y,c)=>{
@@ -193,7 +286,48 @@ function road(pts,width,service){
   }
   layer(width+1.6,.185,0xd9cbb5)
   layer(width,.251,service?0x797777:0xc0a991)
-  if(!service)return
+  if(!service){
+    // Joints between the paving units of the walk.
+    for(let i=1;i<pts.length;i++){
+      const [x,z]=pts[i-1],[a,b]=pts[i],L=hypot(a-x,b-z),f=frame(x,z,Math.atan2(b-z,a-x))
+      for(let t=.6;t<L-.3;t+=1.1)patch(f,t,t+.05,-width/2,width/2,.256,0xab9a82)
+    }
+    return
+  }
+  // Granite curbs on both edges, dropped where a crossing or another road meets this one.
+  for(let i=1;i<pts.length;i++){
+    const [x,z]=pts[i-1],[a,b]=pts[i],L=hypot(a-x,b-z),ang=Math.atan2(b-z,a-x),f=frame(x,z,ang)
+    const n=Math.ceil(L/1.5)
+    for(let k=0;k<n;k++){
+      const t0=k*L/n,t1=(k+1)*L/n
+      for(const s of [-1,1]){
+        const [u,v]=[x+cos(ang)*(t0+t1)/2-sin(ang)*s*(width/2+.1),z+sin(ang)*(t0+t1)/2+cos(ang)*s*(width/2+.1)]
+        if(crossings.some(q=>hypot(q.x-u,q.z-v)<3.4)||carriageway(u,v,pts)<width/2+.3)continue
+        patch(f,t0,t1,s*width/2,s*(width/2+.22),.39,0xc9c4ba)
+        quad(f(t0,s*width/2,.251),f(t1,s*width/2,.251),f(t1,s*width/2,.39),f(t0,s*width/2,.39),0xa9a49b,'ground')
+      }
+    }
+  }
+  // As on the campus roads in street view: a red walking lane behind a yellow line along
+  // one edge, and yellow-and-black speed humps across the cars' part of the road.
+  for(let i=1;i<pts.length;i++){
+    const [x,z]=pts[i-1],[a,b]=pts[i],L=hypot(a-x,b-z),ang=Math.atan2(b-z,a-x),f=frame(x,z,ang)
+    const n=Math.ceil(L/1.5),o=width/2-.75,at=t=>[x+cos(ang)*t-sin(ang)*o,z+sin(ang)*t+cos(ang)*o]
+    for(let k=0;k<n;k++){
+      const t0=k*L/n,t1=(k+1)*L/n,[u,v]=at((t0+t1)/2)
+      if(crossings.some(q=>hypot(q.x-u,q.z-v)<3)||carriageway(u,v,pts)<width/2+.3)continue
+      patch(f,t0,t1,width/2-1.45,width/2-.02,.256,0xa65a4b)
+      patch(f,t0,t1,width/2-1.62,width/2-1.48,.258,0xe7c23f)
+    }
+    for(let t=17;t<L-10;t+=43){
+      const [u,v]=at(t)
+      if(crossings.some(q=>hypot(q.x-u,q.z-v)<6)||carriageway(u,v,pts)<width/2+2)continue
+      for(let j=0;j*.6<width-1.7;j++){
+        const o0=-width/2+.05+j*.6
+        patch(f,t-.28,t+.28,o0,min(o0+.6,width/2-1.65),.3,j%2?0x2d2b29:0xe9be2f)
+      }
+    }
+  }
   for(let i=1;i<pts.length;i++){
     const [x,z]=pts[i-1],[a,b]=pts[i],L=hypot(a-x,b-z),ang=Math.atan2(b-z,a-x)
     for(let t=2;t<L-2;t+=4){
@@ -250,8 +384,16 @@ export function land(){
     if(type==='steps')stairway(pts,3.65)
     else road(pts,type==='service'?6:2,type==='service')
   }
+  crossings.forEach(zebra)
   engineeringStairs()
+  group('교문')
+  for(const [,x,z] of gates)gateway(x,z)
+  carParks()
   group('계단과 보행로')
+  for(const [type,pts] of paths){
+    if(type==='steps')stairway(pts,2.8)
+    else road(pts,2,false)
+  }
   stairway([[-49,-104],[-64,-108],[-69,-106]],4.4)
   stairway([[-33,75],[-28,84],[-22,88]],4.5)
   stairway([[15,83],[15,89.7]],5.4)

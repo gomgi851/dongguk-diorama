@@ -1,0 +1,78 @@
+// Taller and lower wings inside one building footprint, read from the Esri satellite
+// tiles: parapet lines, changes of roof colour, roof gardens and solar fields, and how
+// far each block's roof leans and throws its shadow. A part is the footprint clipped to
+// its half-planes; the parts of a building tile its footprint. Storey counts are above
+// the building's base, so a wing on higher ground needs more of them to show the same.
+const W=v=>[v,-1e4,v,1e4],E=v=>[v,1e4,v,-1e4],N=v=>[1e4,v,-1e4,v],S=v=>[-1e4,v,1e4,v]
+// Each half-plane keeps the right-hand side of the line a→b on a north-up map.
+const line=(ax,az,bx,bz)=>[[ax,az,bx,bz],[bx,bz,ax,az]]
+const [wonheungWest,wonheungEast]=line(-157,-79.5,-182,-41)
+export const massing={
+  // The long six-storey slab (원흥관 1), a lower wing stepping down the slope to the
+  // north-west, a link block with a planted roof deck, and the lower 원흥관 2 to the south-east.
+  '원흥관':[
+    [3,{},wonheungWest],
+    [6,{},wonheungEast,W(-119)],
+    [4,{roof:'garden'},wonheungEast,E(-119),N(-37.5)],
+    [5,{},wonheungEast,E(-119),S(-37.5)],
+  ],
+  // An L of nine storeys round a planted roof court, with a low podium of solar panels
+  // facing the 108 stairs.
+  '신공학관':[
+    [9,{},E(-118),N(57.9)],
+    [9,{},W(-118),N(35)],
+    [6,{roof:'garden'},W(-118),S(35),N(57.9)],
+    [3,{roof:'solar'},S(57.9)],
+  ],
+  // The six-storey slab along the east, terraces against the hill on the west, the block
+  // the 정각교 enters, and a low south porch.
+  '혜화관':[
+    [6,{},E(170.5),N(44.6)],
+    [4,{},W(170.5),N(-6.5)],
+    [5,{},W(170.5),S(-6.5),N(19)],
+    [3,{roof:'garden'},W(170.5),S(19),N(44.6)],
+    [2,{},S(44.6)],
+  ],
+  // The blue-roofed central hall and east front stay full height; the bands to the north
+  // and south are a storey lower, the south one planted.
+  '본관':[
+    [5,{},W(-42),S(-44),N(-1)],
+    [5,{},E(-42)],
+    [4,{},W(-42),N(-44)],
+    [4,{roof:'garden'},W(-42),S(-1)],
+  ],
+  // The white east block rises a storey over the long teaching wing and its roof lights.
+  '학림관(J)':[
+    [6,{},E(-61)],
+    [5,{roof:'lantern'},W(-61)],
+  ],
+  // The 사회과학관 slab on the uphill side, a low link, and 경영관 with its solar roof.
+  '사회과학관.경영관':[
+    [7,{},W(248.5),N(7)],
+    [3,{},E(248.5),N(7)],
+    [3,{},S(7),N(34)],
+    [6,{roof:'solar'},S(34),E(262)],
+    [3,{},S(34),W(262)],
+  ],
+  // The west wing on Paljeongdo sits a storey under the east wing.
+  '법학관':[
+    [3,{},W(82)],
+    [4,{},E(82)],
+  ],
+}
+function clip(pts,[ax,az,bx,bz]){
+  const side=([x,z])=>(bx-ax)*(z-az)-(bz-az)*(x-ax),out=[]
+  pts.forEach((p,i)=>{
+    const q=pts[(i+1)%pts.length],sp=side(p),sq=side(q)
+    if(sp>=0)out.push(p)
+    if((sp>=0)!==(sq>=0)){const t=sp/(sp-sq);out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}
+  })
+  return out.filter((p,i)=>{const q=out[(i+1)%out.length];return Math.hypot(q[0]-p[0],q[1]-p[1])>.05})
+}
+const area=pts=>pts.reduce((s,[x,z],i)=>{const [a,b]=pts[(i+1)%pts.length];return s+x*b-a*z},0)/2
+export function parts(name,n,pts){
+  const spec=massing[name]
+  if(!spec)return [{n,pts}]
+  return spec.map(([m,opt,...cuts])=>({n:m,...opt,pts:cuts.reduce(clip,pts)}))
+    .filter(p=>p.pts.length>2&&Math.abs(area(p.pts))>4)
+}

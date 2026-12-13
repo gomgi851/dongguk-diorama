@@ -23,7 +23,7 @@ Node.js와 npm 환경에서 `npm ci` 후 실행합니다.
 - `npm run dev`는 http://127.0.0.1:4181 에서 개발용 뷰어를 실행합니다. 새로고침하면 코드 변경 사항이 반영됩니다.
 - `npm run build`는 HTML 뷰어를 생성합니다.
 - `npm run model`은 GLB를 생성합니다. 내보낸 파일을 다시 로드해 삼각형 수가 같은지 검사합니다. 반복 수목은 같은 지오메트리를 공유합니다.
-- 지형과 도로는 `src/land.js`, 명진관과 일반 건물은 `src/architecture.js`, 정각원과 종각은 `src/temple.js`, 팔정도와 연등은 `src/plaza.js`, 코끼리상과 부처님상은 `src/monuments.js`, 만해광장은 `src/manhae.js`, 수목은 `src/forest.js`, 점등 시각은 `src/light.js`에서 조정합니다.
+- 지형과 도로, 주차장, 교문은 `src/land.js`, 명진관과 일반 건물, 출입구, 정각교는 `src/architecture.js`, 건물 안의 높은 동과 낮은 동은 `src/massing.js`, 정각원과 종각은 `src/temple.js`, 팔정도와 연등은 `src/plaza.js`, 코끼리상과 부처님상은 `src/monuments.js`, 만해광장은 `src/manhae.js`, 수목은 `src/forest.js`, 점등 시각은 `src/light.js`에서 조정합니다.
 
 ## 자료와 해석
 
@@ -31,6 +31,9 @@ Node.js와 npm 환경에서 `npm ci` 후 실행합니다.
 - [팔정도 사진](https://www.dongguk.edu/page/120)과 [부처님 성상](https://www.dongguk.edu/page/654), [보현보살 코끼리상](https://www.dongguk.edu/page/655) 자료를 바탕으로 중앙을 비우고 명진관 쪽에 부처님 입상과 석조 구조물을 놓았습니다. 건너편 물가의 세 코끼리가 그쪽을 바라봅니다.
 - [만해광장 사진](https://www.dongguk.edu/page/224)을 참고해 흙바닥을 사이에 두고 지붕이 있는 무대와 곡선형 계단식 관람석을 배치했습니다. [정각원](https://www.dongguk.edu/page/128)도 학교 사진을 참고했습니다.
 - [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)의 고도를 30m 간격으로 추출해 `src/relief.js`에 담았습니다. 학교 안의 평탄한 부지와 진입로를 연결하도록 고도를 보정했습니다. [고도 자료 출처](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) · Mapzen, global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey, global ETOPO1 terrain data courtesy of NOAA.
+- 출입구와 주차장, 교문, 보행로와 계단, 정각교의 위치는 OpenStreetMap 자료를 따랐습니다. 출입구는 이어지는 길이 닿는 외벽에 두고, 바닥 높이가 주변 지형과 다르면 계단을 이어 붙였습니다.
+- 한 건물 안에서도 동마다 다른 높이는 위성영상의 난간선과 지붕 색, 옥상정원과 태양광 패널, 그림자 길이를 보고 추정했습니다. 원흥관, 신공학관, 혜화관, 본관, 학림관, 사회과학관·경영관, 법학관을 동별로 나눴습니다. 경사지의 동은 기준층부터 센 층수라 공식 층수보다 많을 수 있습니다.
+- 교내 차도의 붉은 보행로와 노란 경계선, 과속방지턱은 카카오맵 로드뷰를 참고했습니다.
 - 실측한 건축 모형이 아닙니다. 건물별 층고와 외장, 계단 단수와 경사, 조형물 세부 비례, 수목은 추정했습니다. 특히 108계단은 12단씩 아홉 구간으로 나눠 모델링했습니다. 가을 연등과 점등 시간은 작품 속 설정입니다.
 
 건물 윤곽과 교내 길의 바탕 자료는 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)입니다. 로컬 좌표로 변환하고 범위를 잘라낸 데이터는 `src/footprints.js`와 `dist/footprints.js`에 있으며 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)을 따릅니다. Three.js의 MIT 라이선스는 `dist/THREE-LICENSE.txt`에 있습니다.
