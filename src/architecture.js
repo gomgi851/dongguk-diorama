@@ -1,12 +1,15 @@
 import {buildings,entrances,streets,paths,bridges} from './footprints.js'
-import {grade,inside,exclude} from './land.js'
+import {grade,inside,exclude,walkway} from './land.js'
 import {parts} from './massing.js'
+import {styleOf,facade} from './facades.js'
 import {group,local,box,tri,quad,P,slab,cyl,tube,orb,tone,pick,rand,sin,cos,abs,min,max,hypot,clamp,PI,glow} from './mesh.js'
 const cream=0xf0e7d4,slate=0x46505a,sill=0xd3cbbc,stone=0xb7a18d
 const walks=streets.concat(paths).map(([,pts])=>pts)
 // The bridge reaches Hyehwa Hall on its fourth floor, as the campus map describes.
 const bridgeFloors={'혜화관':3}
 const levels=new Map()
+// Entrances that OpenStreetMap does not carry: the library's recessed main door.
+const extraDoors={'중앙도서관':[[-54,37]]}
 function pathDistance(x,z){
   let best=Infinity
   for(const pts of walks)for(let i=1;i<pts.length;i++){
@@ -66,7 +69,8 @@ function doorSites(name,pts,area){
 }
 // A glazed entry, its canopy, and the landing and steps down to the outside grade.
 // Local frame: x runs along the facade, -z points outward, y is relative to the floor base.
-function doorway(u,floor,n,ground,trim,bridgeFloor){
+function doorway(u,floor,n,ground,st,bridgeFloor){
+  const trim=st.trim
   const W=4.2,depth=bridgeFloor===undefined?3.2:2.2
   const samples=[]
   for(const s of [-1,0,1])for(const z of [-.7,-depth+.2])samples.push(ground(u+s*(W/2+.6),z))
@@ -87,7 +91,24 @@ function doorway(u,floor,n,ground,trim,bridgeFloor){
   for(const s of [-1,1])box(u+s*.14,level+.82,-.72,.045,.72,.05,0xd9dcdc)
   // Flat canopy with downlights and a lit name panel above it.
   box(u,level+3.22,-1.6,W+2.1,.24,3.2,0xf3eee3)
-  box(u,level+3.12,-3.17,W+2.1,.44,.09,0x4a545b)
+  box(u,level+3.12,-3.17,W+2.1,.44,.09,st.fascia||0x4a545b)
+  // A stone cube that frames the entry (다향관), or dark timber slats around it (반야관).
+  if(st.porch==='cube'){
+    for(const s of [-1,1])box(u+s*(W/2+1.55),level-.05,-1.9,1.1,floor*1.45,3.8,st.porchColor)
+    box(u,level+3.46,-1.9,W+4.2,floor*1.45-3.51,3.8,st.porchColor)
+    for(let y=level+1.2;y<level+floor*1.4;y+=1.2)for(const s of [-1,1])box(u+s*(W/2+1.55),y,-3.81,1.12,.03,.03,0xb9ad96)
+  }
+  if(st.porch==='glass'){
+    for(let i=0;i<5;i++)box(u-W/2-.9+i*(W+1.8)/4,level+3.46,-1.75,.08,.14,3.5,0x6f7b80)
+    box(u,level+3.6,-1.75,W+2.8,.04,3.5,0x9fcfd2,'windows')
+    for(const s of [-1,1])tube([u+s*(W/2+.9),level+3.6,-3.4],[u+s*(W/2+.9),level+5.2,-.1],.04,0x6f7b80,5)
+  }
+  // 신공학관's entry sits inside a tall orange portal frame.
+  if(st.porch==='frame'){
+    for(const s of [-1,1])box(u+s*(W/2+1.35),level-.05,-1,.6,floor*2,.8,st.porchColor)
+    box(u,level+floor*2-.65,-1,W+3.3,.65,.8,st.porchColor)
+  }
+  if(st.porch==='slats')for(let x=-W/2-.9;x<=W/2+.9;x+=.3)box(u+x,level+3.34,-.75,.09,floor-3.4,.16,0x3a3532)
   for(const s of [-1,1]){
     box(u+s*1.25,level+3.18,-2.05,.42,.04,.42,0xffe2a6,'lamp')
     box(u+s*(W/2+.72),level+2.05,-.66,.16,.42,.14,0xffe6b4,'lamp')
@@ -144,6 +165,25 @@ function sign(x,y,z,ang){
 // Roof treatments of the lower wings: a planted deck, a field of solar panels, or glazed roof lights.
 const within=(x,z,pts,m)=>[[0,0],[-m,0],[m,0],[0,-m],[0,m]].every(([a,b])=>inside(x+a,z+b,pts))
 const extent=pts=>{const X=pts.map(p=>p[0]),Z=pts.map(p=>p[1]);return [min(...X),max(...X),min(...Z),max(...Z)]}
+// Concrete pavers over the roof membrane, in a grid square to the longest edge, with drains
+// and vent stacks between them.
+function roofPavers(pts,top,c){
+  let ang=0,best=0
+  pts.forEach(([x,z],i)=>{const [a,b]=pts[(i+1)%pts.length],L=hypot(a-x,b-z);if(L>best){best=L;ang=Math.atan2(b-z,a-x)}})
+  const C=cos(ang),S=sin(ang),U=pts.map(([x,z])=>x*C+z*S),V=pts.map(([x,z])=>z*C-x*S),g=2.4
+  const at=(u,v)=>[u*C-v*S,u*S+v*C]
+  for(let u=min(...U)+.8;u+g<max(...U)-.6;u+=g)for(let v=min(...V)+.8;v+g<max(...V)-.6;v+=g){
+    const q=[at(u+.03,v+.03),at(u+g-.03,v+.03),at(u+g-.03,v+g-.03),at(u+.03,v+g-.03)]
+    if(!q.every(([x,z])=>inside(x,z,pts)))continue
+    quad(...q.map(([x,z])=>P(x,top+.025,z)),tone(c,rand(.92,1.08)))
+  }
+  for(let k=0;k<10;k++){
+    const x=rand(min(...pts.map(p=>p[0])),max(...pts.map(p=>p[0]))),z=rand(min(...pts.map(p=>p[1])),max(...pts.map(p=>p[1])))
+    if(!within(x,z,pts,1.5))continue
+    if(k%2)cyl(x,top,z,.2,.08,0x4e5357,8)
+    else{cyl(x,top,z,.08,.75,0x9a9d99,6);cyl(x,top+.75,z,.16,.12,0x9a9d99,6)}
+  }
+}
 function roofGarden({pts,top}){
   slab(pts,top,.3,0x86755f,0x62794a)
   const [x0,x1,z0,z1]=extent(pts),long=x1-x0>z1-z0
@@ -199,10 +239,9 @@ function campusBlock(name,n,pts){
   const top=max(...blocks.map(b=>b.top))
   const blockAt=(x,z)=>blocks.find(b=>inside(x,z,b.pts))
   const topAt=(x,z)=>(blockAt(x,z)||{top}).top
-  const wall=glass?0xebe6da:pick([0xe3daca,0xd6c2a9,0xe1d7c7,0xc1b4a2])
-  const trim=glass?0xf6efdd:0xe5dacc,window=glass?0x497988:0x42505f
-  const roofColor=isMain?0x94978a:name==='다향관'?0x8c796b:law?0x94877b:lib?0x89897a:name==='체육관'?0xe0e3df:0xa3a09a
-  for(const b of blocks)slab(b.pts,low-5,b.top-low+5,wall,roofColor)
+  for(const b of blocks)b.style=styleOf(name,b.style)
+  const style=blocks[0].style,wall=style.wall,trim=style.trim
+  for(const b of blocks)slab(b.pts,low-5,b.top-low+5,b.style.wall,b.style.roof)
   let area=0
   pts.forEach(([x,z],i)=>{const [a,b]=pts[(i+1)%pts.length];area+=x*b-a*z})
   const sites=doorSites(name,pts,area),doors=[]
@@ -211,24 +250,24 @@ function campusBlock(name,n,pts){
     const [x,z]=pts[i],[a,b]=pts[(i+1)%pts.length],ang=Math.atan2(b-z,a-x)+(area<0?PI:0)
     for(const [u,bridgeFloor] of list)doors.push({x:(x+a)/2+u*cos(ang),z:(z+b)/2+u*sin(ang),bridgeFloor})
   }
+  for(const [x,z] of extraDoors[name]||[])doors.push({x,z})
+  const entries=[]
   for(const block of blocks){
-    const q=block.pts,n=block.n
+    const q=block.pts,n=block.n,st=block.style
     for(let i=0;i<q.length;i++){
       const [x,z]=q[i],[a,b]=q[(i+1)%q.length],L=hypot(a-x,b-z)
       if(L<.35)continue
       const ang=Math.atan2(b-z,a-x)+(area<0?PI:0),mx=(x+a)/2,mz=(z+b)/2
-      // A face shared with a wing behind it shows only the storeys that rise above that wing.
+      // A face shared with a wing behind it shows only the storeys that rise above that wing;
+      // one facing an open recess is glazed as the recess is.
       const next=blocks.find(o=>o!==block&&inside(mx+sin(ang)*.6,mz-cos(ang)*.6,o.pts))
-      const nb=next?next.n:0
+      const nb=next?next.n:0,face=next&&next.open?{...st,...st.recess}:st
       if(nb>=n)continue
       local(mx,y0,mz,ang,()=>{
-        box(0,n*floor-.15,0,L+.15,.7,.49,trim)
+        box(0,n*floor-.15,0,L+.15,.7,.49,st.trim)
         box(0,n*floor+.55,0,L+.18,.09,.58,slate)
         if(!nb)box(0,low-y0-1,0,L,.91+y0-low,.29,0x9e9482)
         if(L<2.2)return
-        if(name==='원흥관'||name==='혜화관'||name==='과학관'){
-          for(let k=0;k<L-.1;k+=4.4)box(k-L/2+.11,nb*floor,-.27,.3,(n-nb)*floor,.58,cream)
-        }
         const faceGround=grade(mx,mz)
         if(!nb&&y0-faceGround>3.3){
           for(let j=1;j<=(y0-faceGround)/3.3;j++){
@@ -236,46 +275,10 @@ function campusBlock(name,n,pts){
             box(0,-j*3.3,-.08,L,.18,.36,sill)
           }
         }
-        if(isMain||lib||law){
-          for(let j=nb+1;j<=n;j++){
-            const lip=isMain?2.56:lib?1.05:.5
-            box(0,j*floor-.52,-.23,L+.18,.53,lip,cream)
-            box(0,j*floor-.62,-.23,L,.12,lip-.05,0x796f64)
-            if(isMain)for(let m=0;m<3;m++)box(0,j*floor-.86-m*.18,-.94,L,.08,.16,0x959b96)
-          }
-          if(law||lib){
-            for(let j=0;j<L-1;j+=5.1){
-              const u=j-L*.5+.39
-              box(u,nb*floor,-.35,.58,(n-nb)*floor,.8,trim)
-            }
-          }
-          if(isMain&&n-nb>1){
-            for(let j=0;j<L;j+=7)box(j-L*.5+.54,nb*floor+.2,-.38,.48,(n-nb-1)*floor,.88,cream)
-          }
-        }
-        const count=max(1,Math.floor(L/(glass?2.05:3.4))),step=L/count
-        for(let j=nb;j<n;j++){
-          let y=j*floor
-          box(0,y,-.04,L,.29,glass?.72:.29,trim)
-          if(glass)box(0,y+.29,-.04,L,.23,.4,slate)
-          for(let k=0;k<count;k++){
-            const u=-L/2+(k+.5)*step,w=step*(law&&j!==3?.81:lib?.94:glass?.966:.69)
-            if(name==='다향관'&&k>3&&k<count-3){
-              for(let q=0;q<4;q++)box(u,y+q*floor/4,-.27,step,.065,.14,0xb2a997)
-              if(j===0)box(u,y+.24,-.38,step,2.66,.11,0x29434b)
-              continue
-            }
-            const h=law&&j!==3?floor-1.5:glass?floor-.73:2.04,v=y+(glass?.54:.84)
-            pane(u,v,-.069,w,h,tone(isMain?(j===4?0x50a2a1:0x33444d):lib?0x2b627b:window,rand(.61,1.29)))
-            if(glass){
-              box(u,v+h*.68,-.14,step,.075,.1,0xa4baba)
-              box(u,v,-.15,w,.48,.1,0x355866)
-              if(k%4===0)box(u-w/2,y+.4,-.235,.24,floor-.4,.48,trim)
-            }else{
-              box(u,v,-.142,.09,h,.1,sill)
-              box(u,v-.11,-.14,w+.28,.12,.33,trim)
-            }
-          }
+        facade(face,L,nb,n,floor)
+        if(!nb&&st.canopy&&L>10){
+          box(0,floor-.42,-st.canopy/2,L,.42,st.canopy,st.trim)
+          for(let k=-L/2+2.5;k<L/2-1;k+=6)box(k,-.4,-st.canopy+.35,.34,floor-.02,.34,st.trim)
         }
         if(nb)return
         // Doors mapped on the whole footprint open from whichever wing holds that stretch of wall.
@@ -286,7 +289,9 @@ function campusBlock(name,n,pts){
           const dx=d.x-mx,dz=d.z-mz,u=dx*cos(ang)+dz*sin(ang)
           if(abs(dx*sin(ang)-dz*cos(ang))>.3||abs(u)>L/2+.01)continue
           d.used=true
-          doorway(clamp(u,-room,room),floor,n,ground,trim,d.bridgeFloor)
+          const du=clamp(u,-room,room)
+          doorway(du,floor,n,ground,st,d.bridgeFloor)
+          if(d.bridgeFloor===undefined)entries.push({x:mx+du*cos(ang),z:mz+du*sin(ang),nx:sin(ang),nz:-cos(ang)})
         }
       })
     }
@@ -295,6 +300,7 @@ function campusBlock(name,n,pts){
     if(b.roof==='garden')roofGarden(b)
     if(b.roof==='solar')solarRoof(b)
     if(b.roof==='lantern')roofLights(b)
+    if(!b.roof&&!b.open&&b.n)roofPavers(b.pts,b.top,b.style.roof)
   }
   if(!isMain&&!lib&&!law&&name!=='다향관'&&name!=='체육관')for(let k=0;k<6;k++){
     const x=rand(min(...X),max(...X)),z=rand(min(...Z),max(...Z)),b=blockAt(x,z)
@@ -347,15 +353,75 @@ function campusBlock(name,n,pts){
       box(-29,27,-13.5-i*4,.08,1.9,3,i===1?0xe96829:cream)
     }
   }
-  if(lib){
-    box(-53,top,62,8.6,.3,60,0xb4b7a9)
-    box(-73,top,58,17,.28,34,0x7b867d)
-    for(let i=0;i<5;i++)roofTech(-69,top,33+i*2.7,8.1)
-    for(let i=0;i<6;i++)box(-47+i*.63,14.7,61,1.3,1.04-i*.091,28,trim)
-    for(const z of [55,69])box(-43,15,z,6,14.8,1.42,cream)
-    box(-43,29.8,62,6.44,1.35,15.54,cream)
-    for(let i=0;i<10;i++)box(-43,31.15,55+i*1.55,6.44,.41,.35,sill)
+  if(lib)libraryPortal(y0,top,floor)
+  // 상록원's two round stair towers, with slit windows climbing round them.
+  if(name==='상록원 학생식당')for(const [x,z] of [[-12.6,121.4],[-10.8,154.1]]){
+    const h=top+2.6-low+1,r=3
+    cyl(x,low-1,z,r,h,style.wall,28)
+    cyl(x,low-1+h,z,r+.3,.4,style.trim,28)
+    cyl(x,low-1+h+.4,z,r-.4,.05,0x9e9a92,28)
+    for(let k=0;k*.4<h-3;k++){
+      const t=k*.55,y=low+.8+k*.4
+      local(x+cos(t)*r,y,z+sin(t)*r,t+PI/2,()=>box(0,0,-.02,1.15,.5,.12,tone(style.glass,rand(.8,1.2)),rand()<.5?'windows':'solid'))
+    }
   }
+  // Keep trees off each entrance and pave a walk to the nearest mapped path or road.
+  for(const e of entries){
+    const front=[e.x+e.nx*4.2,e.z+e.nz*4.2]
+    exclude([[e.x,e.z],[e.x+e.nx*10,e.z+e.nz*10]],5.5)
+    let best=null
+    for(const w of walks)for(let i=1;i<w.length;i++){
+      const [a,b]=w[i-1],[c,d]=w[i],dx=c-a,dz=d-b,L2=dx*dx+dz*dz||1
+      const t=clamp(((front[0]-a)*dx+(front[1]-b)*dz)/L2),q=[a+dx*t,b+dz*t],dist=hypot(q[0]-front[0],q[1]-front[1])
+      if(!best||dist<best.dist)best={q,dist}
+    }
+    if(!best||best.dist<2.5||best.dist>45)continue
+    const blocked=buildings.some(([, ,q])=>{for(let t=.1;t<=1;t+=.05)if(inside(front[0]+(best.q[0]-front[0])*t,front[1]+(best.q[1]-front[1])*t,q))return true;return false})
+    if(!blocked)walkway([[e.x+e.nx*2.4,e.z+e.nz*2.4],best.q],2.6)
+  }
+}
+// The library's entry court at its north-east corner, as street view shows it: a square stone
+// pier at the corner, a deep stone beam with an oval oculus over the recessed glass wall, the
+// white steel pergola running back along the roof, and sloped glass roof lights at the foot of
+// the east wall.
+function libraryPortal(y0,top,floor){
+  group('중앙도서관')
+  const stone=0xe2d9c7,joint=0xc6bca8,white=0xf2f3ef
+  box(-48.4,y0-.5,32.45,2.7,top-y0+2.1,2.7,stone)
+  for(let y=y0+1.2;y<top+1.5;y+=1.2)box(-48.4,y,32.45,2.76,.035,2.76,joint)
+  const beamY=y0+2.25*floor,beamH=3.3,ring=[]
+  for(let i=0;i<32;i++){const t=-i/32*PI*2;ring.push([-50.5+1.75*cos(t),38.4+2.7*sin(t)])}
+  slab([[-54,33.8],[-47.05,33.8],[-47.05,43],[-54,43]],beamY,beamH,stone,0xcfc6b4,undefined,[ring])
+  for(const y of [beamY+1.1,beamY+2.2])box(-50.5,y,38.4,7.02,.035,9.24,joint)
+  for(let k=0;k<6;k++)box(-46.98,beamY+1.35,35.3+k*1.2,.1,.95,.9,0x5f564a)
+  for(let i=0;i<8;i++){const t=i/8*PI*2;box(-50.5+2.6*cos(t),beamY-.03,38.4+3.6*sin(t),.3,.04,.3,0xffe6b8,'lamp')}
+  glow(-50.5,beamY-.6,38.4,7,0xffcf8a)
+  // Granite forecourt between the entry and the road, edged with stone bollards.
+  slab([[-47.2,28.6],[-40.6,28.6],[-40.6,47],[-54,47],[-54,43.2],[-47.2,43.2]],y0-.8,.83,0xcfc6b6,0xd6cec0)
+  for(let z=29.8;z<47;z+=1.2)box(-47.6,y0+.03,z,13,.006,.04,0xb7ad9c)
+  for(let x=-53.4;x<-40.6;x+=1.2)box(x,y0+.03,38,.04,.006,18,0xb7ad9c)
+  for(let z=29.6;z<46.6;z+=1.9)if(z<35||z>40.5)box(-41.1,y0+.03,z,.42,.58,.42,0xd9d1c2)
+  box(-42.8,y0+.03,30.3,.5,2.1,.9,0xd2c9b9)
+  box(-42.8,y0+1.2,30.74,.36,.8,.03,0x3d4a4c)
+  for(const z of [45.2,31.5])box(-45.6,y0+.03,z,2.4,.62,1.6,0xbfb6a6),orb(-45.6,y0+.65,z,2,1,1.3,0x5d7a3d,6)
+  // Pergola: two white girders from the pier top back along the east roof edge, with ribs.
+  const py=top+1.6
+  for(const x of [-48.6,-52.6])box(x,py,55,.3,.45,46,white)
+  for(let z=33;z<78;z+=1.5)box(-50.6,py+.45,z,4.4,.22,.14,white)
+  for(let z=48;z<78;z+=9)for(const x of [-48.6,-52.6])box(x,top,z,.22,1.6,.22,white)
+  // Sloped glass roof lights over the lower floor, along the foot of the east wall.
+  local(-47.1,y0,31.1,Math.atan2(66,1.8),()=>{
+    box(39,0,-1.6,50,.62,3.3,0xb4ad9f)
+    quad(P(14,1.75,-.05),P(64,1.75,-.05),P(64,.68,-3.15),P(14,.68,-3.15),0x86b8b1,'windows')
+    for(let x=14;x<=64;x+=2)tube([x,1.8,-.05],[x,.72,-3.15],.045,0x4c5559,4)
+    tube([14,.72,-3.15],[64,.72,-3.15],.06,0x4c5559,4)
+  })
+  // Two glazed ridges down the roof, as the satellite shows.
+  for(const [z,d] of [[47.5,21],[74.5,17]]){
+    box(-75,top,z,3.8,.35,d+.6,0xd9d4c7)
+    box(-75,top+.35,z,3.2,.9,d,0x8fbdb8,'windows')
+  }
+  for(let i=0;i<3;i++)roofTech(-80,top,40+i*3,6)
 }
 function myeongjin(){
   group('명진관')

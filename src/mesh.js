@@ -53,17 +53,24 @@ export function box(x,y,z,w,h,d,col,mat){
   quad(A,E,F,B,col,mat);quad(D,C,G,H,col,mat)
   quad(A,D,H,E,col,mat);quad(B,F,G,C,col,mat)
 }
-export function slab(points,y,h,col,top=col,mat){
-  const faces=T.ShapeUtils.triangulateShape(points.map(([x,z])=>new T.Vector2(x,z)),[])
-  const bottom=points.map(([x,z])=>P(x,y,z)),cap=points.map(([x,z])=>P(x,y+h,z))
+export function slab(points,y,h,col,top=col,mat,holes=[]){
+  const v=pts=>pts.map(([x,z])=>new T.Vector2(x,z))
+  const faces=T.ShapeUtils.triangulateShape(v(points),holes.map(v))
+  const all=points.concat(...holes)
+  const bottom=all.map(([x,z])=>P(x,y,z)),cap=all.map(([x,z])=>P(x,y+h,z))
   for(const [a,b,c] of faces){
     tri(cap[a],cap[c],cap[b],top,mat)
     if(h)tri(bottom[a],bottom[b],bottom[c],col,mat)
   }
-  if(h) bottom.forEach((a,i)=>{
-    const j=(i+1)%bottom.length
-    quad(a,bottom[j],cap[j],cap[i],col,mat)
-  })
+  if(!h)return
+  let start=0
+  for(const ring of [points,...holes]){
+    ring.forEach((_,i)=>{
+      const a=start+i,j=start+(i+1)%ring.length
+      quad(bottom[a],bottom[j],cap[j],cap[a],col,mat)
+    })
+    start+=ring.length
+  }
 }
 export function tube(a,b,r,col,n=6,r2=r,mat){
   const start=new T.Vector3(...a),end=new T.Vector3(...b)

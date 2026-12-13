@@ -7,6 +7,7 @@ const W=v=>[v,-1e4,v,1e4],E=v=>[v,1e4,v,-1e4],N=v=>[1e4,v,-1e4,v],S=v=>[-1e4,v,1
 // Each half-plane keeps the right-hand side of the line a→b on a north-up map.
 const line=(ax,az,bx,bz)=>[[ax,az,bx,bz],[bx,bz,ax,az]]
 const [wonheungWest,wonheungEast]=line(-157,-79.5,-182,-41)
+const green={kind:'curtain',glass:0x3e8c7d,spandrel:0xd3c3a6,frame:0xd8d6ce}
 export const massing={
   // The long six-storey slab (원흥관 1), a lower wing stepping down the slope to the
   // north-west, a link block with a planted roof deck, and the lower 원흥관 2 to the south-east.
@@ -41,10 +42,12 @@ export const massing={
     [4,{},W(-42),N(-44)],
     [4,{roof:'garden'},W(-42),S(-1)],
   ],
-  // The white east block rises a storey over the long teaching wing and its roof lights.
+  // The green glass stair tower in the middle rises above the tile wings; the east end is glazed.
   '학림관(J)':[
-    [6,{},E(-61)],
-    [5,{roof:'lantern'},W(-61)],
+    [6,{style:green},E(-61)],
+    [5,{roof:'lantern'},W(-92)],
+    [6,{style:green},E(-92),W(-85)],
+    [5,{roof:'lantern'},E(-85),W(-61)],
   ],
   // The 사회과학관 slab on the uphill side, a low link, and 경영관 with its solar roof.
   '사회과학관.경영관':[
@@ -54,6 +57,16 @@ export const massing={
     [6,{roof:'solar'},S(34),E(262)],
     [3,{},S(34),W(262)],
   ],
+  // The library's main door is recessed under a stone beam at the north-east corner: the
+  // court is open, its back wall glazed.
+  '중앙도서관':[
+    [4,{style:{recess:{kind:'curtain',glass:0x3f8f87,spandrel:0xe4dccb,frame:0xdde4df}}},W(-54),N(43)],
+    [4,{},W(-54),S(43)],
+    [4,{},E(-54),S(43)],
+    [0,{open:true},E(-54),N(43)],
+  ],
+  // A curved block whose roof is planted.
+  '정보문화관(P)':[[4,{roof:'garden'}]],
   // The west wing on Paljeongdo sits a storey under the east wing.
   '법학관':[
     [3,{},W(82)],

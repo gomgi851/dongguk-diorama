@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {group,model,local,box,tube,cyl,tone,color,rand,pick,sin,cos,hypot,abs,PI,tau,P} from './mesh.js'
-import {grade,allowed,shadows} from './land.js'
+import {grade,allowed,shadows,inside} from './land.js'
+import {campus} from './footprints.js'
 const trees=new Map()
 const reds=[0xb92b12,0xe14416,0xc43d1a,0xbd3215,0xe76d22]
 const golds=[0xf9b413,0xffca28,0xe89c14,0xed8023,0xfaba26]
@@ -103,9 +104,13 @@ export function forest(){
   for(let i=0;i<16500;i++){
     let x=rand(-255,355),z=rand(-267,263)
     if(!allowed(x,z))continue
-    let h=rand(7.4,16.2)
+    // Planted campus trees are kept smaller than the Namsan woods around them, and none
+    // leans its crown over a wall, a walk or an entrance.
+    const oncampus=inside(x,z,campus)
+    let h=oncampus?(rand()<.35?rand(3.2,5.2):rand(5.2,9.4)):rand(6.4,13.5)
     const r=h*rand(.235,.355)
     if(x> -188&&x< -100&&z<10&&z> -8)h=Math.min(h,5.7+.5*Math.max(0,5-z))
+    if(oncampus&&![[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>allowed(x+a*r*.8,z+b*r*.8)))continue
     if(used.some(([u,v,l])=>(u-x)**2+(v-z)**2<(r+l)**2))continue
     used.push([x,z,r])
     const s=sin(x*.073+cos(z*.12))+cos(z*.069)+rand(-1.3,1.3)

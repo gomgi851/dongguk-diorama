@@ -1,4 +1,4 @@
-import {buildings,streets,paths,parking,gates} from './footprints.js'
+import {buildings,streets,paths,parking,gates,outerRoads} from './footprints.js'
 import {group,local,box,quad,tri,P,tube,slab,cyl,ring,tone,color,rand,pick,cos,sin,abs,max,min,hypot,clamp,smooth,tau,PI,glow} from './mesh.js'
 
 import {relief} from './relief.js'
@@ -176,7 +176,7 @@ const frame=(x,z,ang)=>(a,o,y)=>{
   return P(u,grade(u,v)+y,v)
 }
 const patch=(f,a0,a1,o0,o1,y,c)=>quad(f(a0,o0,y),f(a0,o1,y),f(a1,o1,y),f(a1,o0,y),c,'ground')
-const lanes=streets.filter(([k])=>k==='service').map(([,pts])=>pts)
+const lanes=streets.filter(([k])=>k==='service').map(([,pts])=>pts).concat(outerRoads.map(([,pts])=>pts))
 const walkways=streets.concat(paths).filter(([k])=>k!=='service').map(([,pts])=>pts)
 function nearest(x,z,lines){
   let best={d:Infinity}
@@ -263,7 +263,8 @@ function gateway(x,z){
     box(-2.05,1.5,.42,1.75,.06,.06,0x535d5d);box(-2.05,.06,.42,1.75,.06,.06,0x535d5d)
   })
 }
-function road(pts,width,service){
+export function walkway(pts,width=2.4){road(pts,width,false)}
+function road(pts,width,service,lane=true){
   exclude(pts,width*.5+1.4)
   const layer=(w,y,c)=>{
     for(let i=1;i<pts.length;i++){
@@ -308,6 +309,48 @@ function road(pts,width,service){
       }
     }
   }
+  // Where the road is cut into the hill or carried on a bank, a granite wall holds the
+  // ground beside it, with planting above a cutting and a railing along a bank.
+  const near=(u,v,r)=>parking.some(q=>inside(u,v,q)||nearest(u,v,[q.concat([q[0]])]).d<r)||
+    buildings.some(([, ,q])=>inside(u,v,q)||nearest(u,v,[q.concat([q[0]])]).d<r)
+  for(let i=1;i<pts.length;i++){
+    const [x,z]=pts[i-1],[a,b]=pts[i],L=hypot(a-x,b-z),ang=Math.atan2(b-z,a-x)
+    if(!L)continue
+    const n=Math.ceil(L/1.5),o1=width/2+1.3,o2=width/2+3.7
+    for(const s of [-1,1]){
+      let run=[]
+      const flush=()=>{if(run.length>1)exclude(run,1.6);run=[]}
+      const at=(t,o)=>[x+cos(ang)*t-sin(ang)*s*o,z+sin(ang)*t+cos(ang)*s*o]
+      for(let k=0;k<n;k++){
+        const t0=k*L/n,t1=(k+1)*L/n,tm=(t0+t1)/2,mid=at(tm,(o1+o2)/2)
+        const e=grade(...at(tm,width/2)),g=grade(...at(tm,o2+.2))
+        if(abs(g-e)<.9||tm<4||tm>L-4||crossings.some(q=>hypot(q.x-mid[0],q.z-mid[1])<8)||
+          carriageway(...mid,pts)<o2+3||nearest(...mid,walkways).d<3||near(...mid,2.5)){flush();continue}
+        if(!run.length)run.push(mid)
+        run.push(at(t1,(o1+o2)/2))
+        local(x,0,z,ang,()=>{
+          const w=t1-t0+.03,c=s*(o1+o2)/2
+          if(g>e){
+            const top=min(g,e+6)+.05,bottom=e-.3
+            box(tm,bottom,c,w,top-bottom,o2-o1,0xb3aa9a)
+            box(tm,top,s*(o1+o2+.4)/2,w,.03,o2-o1-.4,0x6f7a3f)
+            box(tm,top,s*(o1+.17),w,.14,.36,0xcbc2b2)
+            for(let y=e+.65;y<top-.2;y+=.65)box(tm,y,s*(o1-.005),w,.035,.02,0x958c7d)
+          }else{
+            const top=e+.2,bottom=g-.4
+            box(tm,bottom,c,w,top-bottom,o2-o1,0xb3aa9a)
+            box(tm,top,c,w,.02,o2-o1,0xc9bfae)
+            for(let y=top-.65;y>bottom+.2;y-=.65)box(tm,y,s*(o2+.005),w,.035,.02,0x958c7d)
+            cyl(t0,top,s*(o2-.2),.035,1.05,0x89949a,6)
+            tube([t0,top+1.02,s*(o2-.2)],[t1,top+1.02,s*(o2-.2)],.035,0x89949a,5)
+            tube([t0,top+.55,s*(o2-.2)],[t1,top+.55,s*(o2-.2)],.025,0x89949a,5)
+          }
+        })
+      }
+      flush()
+    }
+  }
+  if(!lane)return
   // As on the campus roads in street view: a red walking lane behind a yellow line along
   // one edge, and yellow-and-black speed humps across the cars' part of the road.
   for(let i=1;i<pts.length;i++){
@@ -377,14 +420,17 @@ export function land(){
   }
   box(50,-40,-2,620,3,540,0xc89e69);box(50,-47,-2,620.2,7,540.2,0x44362f)
   group('캠퍼스 도로')
-  for(const [, ,pts] of buildings){exclude(pts,2.8,true);shadows.push([pts,6])}
+  for(const [, ,pts] of buildings){exclude(pts,4.4,true);shadows.push([pts,6])}
   for(const [type,pts] of streets){
     if(type==='steps'&&pts[0][0]===-113.6)continue
     if(type==='footway'&&pts[0][0]===-36.8){road(pts.slice(0,2),2,false);continue}
     if(type==='steps')stairway(pts,3.65)
     else road(pts,type==='service'?6:2,type==='service')
   }
+  // The streets of the neighbourhood around the campus, without the campus road markings.
+  for(const [,pts] of outerRoads)road(pts,6,true,false)
   crossings.forEach(zebra)
+  aprons()
   engineeringStairs()
   group('교문')
   for(const [,x,z] of gates)gateway(x,z)
@@ -411,6 +457,32 @@ export function land(){
   road([[124,62],[126,74],[125,95]],3.7,false)
   road([[102,74],[126,74],[154,75]],2.6,false)
   sports()
+}
+// Paving round the foot of every building, as the satellite shows between the blocks, laid
+// on the slope in short bays and kept clear of the other buildings.
+function aprons(){
+  group('건물 둘레 포장')
+  for(const [name,,pts] of buildings){
+    if(name==='정각원'||name==='동국대종각')continue
+    let area=0
+    pts.forEach(([x,z],i)=>{const [a,b]=pts[(i+1)%pts.length];area+=x*b-a*z})
+    for(let i=0;i<pts.length;i++){
+      const [x,z]=pts[i],[a,b]=pts[(i+1)%pts.length],L=hypot(a-x,b-z)
+      if(L<1)continue
+      const ang=Math.atan2(b-z,a-x)+(area<0?PI:0),nx=sin(ang),nz=-cos(ang)
+      const dx=(a-x)/L,dz=(b-z)/L,n=Math.ceil(L/1.6),wide=3.2
+      for(let k=0;k<n;k++){
+        const t0=k*L/n-.6,t1=(k+1)*L/n+.6
+        const pt=(t,o)=>[x+dx*t+nx*o,z+dz*t+nz*o]
+        const [ox,oz]=pt((t0+t1)/2,wide)
+        if(buildings.some(([m,,q])=>m!==name&&inside(ox,oz,q)))continue
+        if(abs(grade(...pt((t0+t1)/2,.2))-grade(ox,oz))>1.4)continue
+        const y=(t,o)=>{const [u,v]=pt(t,o);return P(u,grade(u,v)+.17,v)}
+        quad(y(t0,0),y(t1,0),y(t1,wide),y(t0,wide),tone(0xcbbfab,rand(.94,1.05)),'ground')
+        quad(y(t0,wide-.01),y(t1,wide-.01),y(t1,wide+.2),y(t0,wide+.2),0xa79d8d,'ground')
+      }
+    }
+  }
 }
 function sports(){
   group('대운동장')
@@ -447,27 +519,56 @@ function sports(){
   group('만해광장')
   manhae(exclude)
 }
+// Flights of even granite steps (16 cm risers, 34 cm treads, at most eight to a flight)
+// with level landings between them, set into the slope between granite cheek walls that
+// rise to the ground beside them, and steel handrails at both edges.
 function stairway(pts,width=3.65){
   exclude(pts,width/2+1)
-  const iron=0x515d56
+  const steel=0x89949a,cheek=0xa29889,coping=0xc2b8a8
   for(let j=1;j<pts.length;j++){
     const [x,z]=pts[j-1],[a,b]=pts[j],L=hypot(a-x,b-z)
-    const count=Math.max(1,Math.round(L/.36))
-    local(x,0,z,Math.atan2(b-z,a-x),()=>{
-      const y=t=>grade(x+(a-x)*t,z+(b-z)*t)
-      for(let i=0;i<count;i++){
-        const t=(i+.5)/count,w=L/count
-        const h=max(y(i/count),y((i+1)/count))+.31
-        box(t*L,h-.9,0,w+.005,.9,width,i%3===0?0xcabbab:0xd8cbb9)
-        box(t*L-w*.43,h,0,.048,.009,width-.06,0xaca18e)
-        for(const s of [-1,1])box(t*L,h-.77,s*width*.5,w+.012,.91,.19,0xa29889)
+    if(L<.5)continue
+    const ang=Math.atan2(b-z,a-x),y0=grade(x,z)+.3,H=grade(a,b)+.3-y0
+    const risers=max(1,Math.round(abs(H)/.16)),rise=H/risers,tread=min(.34,L/risers)
+    const flights=Math.ceil(risers/8),land=(L-risers*tread)/(flights+1)
+    const steps=[]
+    let t=0,y=y0,k=0
+    for(let f=0;f<flights;f++){
+      steps.push([t,t+land,y,true]);t+=land
+      const m=Math.round((f+1)*risers/flights)-Math.round(f*risers/flights)
+      for(let i=0;i<m;i++){y+=rise;steps.push([t,t+tread,y,false]);t+=tread}
+    }
+    steps.push([t,L,y,true])
+    const at=(c,o)=>[x+cos(ang)*c-sin(ang)*o,z+sin(ang)*c+cos(ang)*o]
+    local(x,0,z,ang,()=>{
+      const rail=[]
+      for(const [t0,t1,top,flat] of steps){
+        const w=t1-t0,c=(t0+t1)/2
+        if(w<.01)continue
+        const g=grade(...at(c,0)),bottom=min(g,top)-1
+        box(c,bottom,0,w+.004,top-bottom,width,flat?0xd3c7b5:(k++)%2?0xd8cbb9:0xcfc2af)
+        if(!flat)box(c-w/2+.03,top,0,.06,.01,width-.1,0xa99d8a)
+        else for(let q=t0+1.2;q<t1-.3;q+=1.2)box(q,top,0,.04,.008,width-.1,0xb9ad9a)
+        for(const s of [-1,1]){
+          const side=grade(...at(c,s*(width/2+.45)))
+          const wall=max(top+.45,side+.1)
+          box(c,bottom,s*(width/2+.12),w+.01,wall-bottom,.24,cheek)
+          box(c,wall,s*(width/2+.12),w+.01,.06,.34,coping)
+        }
+        if(flat)rail.push([t0,top],[t1,top])
       }
-      const n=Math.ceil(L/1.45)
-      for(let i=0;i<=n;i++)for(const s of [-1,1]){
-        const p=t=>[t*L,y(t)+1.26,s*(width/2-.055)]
-        const [u,h,v]=p(i/n)
-        cyl(u,h-1,v,.044,1,iron,7)
-        if(i<n)tube(p(i/n),p((i+1)/n),.054,iron,7)
+      for(const s of [-1,1]){
+        const o=s*(width/2-.12)
+        for(let i=1;i<rail.length;i++){
+          const [t0,h0]=rail[i-1],[t1,h1]=rail[i]
+          if(t1-t0<.05)continue
+          tube([t0,h0+.92,o],[t1,h1+.92,o],.035,steel,6)
+          const n=Math.max(1,Math.round((t1-t0)/1.6))
+          for(let q=0;q<n;q++){
+            const v=q/n
+            cyl(t0+(t1-t0)*v,h0+(h1-h0)*v,o,.028,.92,steel,6)
+          }
+        }
       }
     })
   }
