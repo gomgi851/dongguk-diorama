@@ -50,7 +50,9 @@ const views=[
   ['만해광장',-96,3.8,-123,111,80,39],
   ['코끼리상',13,16.9,-26,26,56,27],
   ['부처님상',13,20,10,25,180,14],
-  ['108계단',-142,-3,13,112,-106,43]
+  ['108계단',-154,-5.6,13,139,-141,49],
+  ['남산학사',-183,2,32,112,-149,20],
+  ['학생회관',-202.8,12.3,-169,36,175,14]
 ]
 const $=s=>document.querySelector(s)
 let time=930,dirty=true,active=0
@@ -70,6 +72,8 @@ const buttons=[],tags=[]
 const v3=(...v)=>new T.Vector3(...v)
 const framing=i=>{
   const w=views[i][4],r=innerWidth/innerHeight
+  if(i===11)return Math.max(w/1.78,86/r)
+  if(i===10)return Math.max(w/1.78,90/r)
   return i===6?Math.max(880/r,695):Math.max(w/1.78,w*.66/r)
 }
 const lanternObjects=[]
@@ -117,7 +121,7 @@ function view(i,instant=false){
   select(i)
   fly(v3(x,y,z),100/framing(i),angle*PI/180,elev*PI/180,instant)
 }
-for(const i of [6,0,8,9,1,7,10,2,3,4,5]){
+for(const i of [6,0,8,9,1,7,10,11,12,2,3,4,5]){
   const b=document.createElement('button')
   b.onclick=()=>view(i)
   b.innerHTML=(i===6?icon('<path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6-12v15"/>'):'')+views[i][0]
@@ -209,7 +213,7 @@ function draw(){
     const cam=currentCamera()
     const used=[]
     tags.forEach((tag,i)=>{
-      const [,x,y,z]=views[i],p=v3(x,y+[9,16,9,13,13,6,0,6,3,6,3][i],i===0?-8:z).project(cam)
+      const [,x,y,z]=views[i],p=v3(x,y+[9,16,9,13,13,6,0,6,3,6,3,18,5][i],i===0?-8:z).project(cam)
       const u=(1+p.x)*innerWidth/2,v=(1-p.y)*innerHeight/2-17
       const hide=p.z< -1||p.z>1||used.some(([a,b])=>Math.abs(a-u)<86&&Math.abs(b-v)<38)||v<95||v>innerHeight-82||u<40||u>innerWidth-55
       tag.style.display=hide?'none':'flex'
@@ -238,4 +242,14 @@ controls.addEventListener('change',()=>dirty=true)
 controls.addEventListener('start',()=>{move=null})
 window.addEventListener('resize',fit)
 $('#labels').style.display='none'
-setTime(time);play(false);fit();requestAnimationFrame(loop)
+setTime(time);play(false);fit()
+// Optional bookmarks for a particular place and time in the standalone viewer.
+const params=new URLSearchParams(location.search)
+const place=views.findIndex(v=>v[0]===params.get('view'))
+if(place>=0){
+  view(place,true)
+  if(params.get('eye')==='1'&&place!==6)setEye(true)
+}
+const stamp=params.get('time')
+if(/^([01]\d|2[0-3]):[0-5]\d$/.test(stamp))setTime(+stamp.slice(0,2)*60+Number(stamp.slice(3)))
+requestAnimationFrame(loop)

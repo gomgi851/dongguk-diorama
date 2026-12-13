@@ -43,7 +43,9 @@ export function lighting(scene,model,renderer){
   const [cx,cz,angle]=courtPose
   const stageLight=new T.PointLight(0xffe2b6,0,17)
   stageLight.position.set(cx-12*sin(angle),7.55,cz+12*cos(angle))
-  scene.add(shrineLight,pondLight,stageLight)
+  const gateLight=new T.PointLight(0xffdfae,0,10)
+  gateLight.position.set(-194.8,-11.55,31.8)
+  scene.add(shrineLight,pondLight,stageLight,gateLight)
   sun.castShadow=true
   sun.shadow.mapSize.setScalar(Math.min(renderer.capabilities.maxTextureSize,4096))
   sun.shadow.normalBias=.085;sun.shadow.bias=-.00009;sun.shadow.radius=2
@@ -94,6 +96,7 @@ void main(){float a=texture2D(map,vUv).a*opacity;if(a<.004)discard;gl_FragColor=
     mesh.name=name;mesh.frustumCulled=false;sprites.add(mesh)
   }
   const C=n=>new T.Color(n)
+  const signColors={'sign-word':0xfff4e7,'sign-red':0xff4f14,'sign-orange':0xff9005,'sign-yellow':0xffcb06}
   let last='',shadowKey=''
   function update(minutes,target,width,perspective=false){
     const t=minutes/60
@@ -104,6 +107,7 @@ void main(){float a=texture2D(map,vUv).a*opacity;if(a<.004)discard;gl_FragColor=
       shrineLight.intensity=44*on
       pondLight.intensity=88*on
       stageLight.intensity=80*on
+      gateLight.intensity=23*on
       sky.color.copy(C(0x859dee)).lerp(C(0xffdbce).lerp(C(0xd7e4ff),noon),day)
       sky.groundColor.copy(C(0x776396)).lerp(C(0xdfb79d),day)
       sky.intensity=.68+day*1.09
@@ -113,6 +117,11 @@ void main(){float a=texture2D(map,vUv).a*opacity;if(a<.004)discard;gl_FragColor=
       const bg=C(0x171f3a).lerp(C(0xf3baa0).lerp(C(0xf2ecde),noon),day)
       document.body.style.background='radial-gradient(ellipse at 50% 60%,#'+bg.getHexString()+',#'+bg.multiplyScalar(.78).getHexString()+')'
       for(const [m,k] of lights){
+        if(signColors[k]){
+          m.emissive.setHex(signColors[k])
+          m.emissiveIntensity=on*(k==='sign-word'?1.35:1.17)
+          continue
+        }
         m.emissive.setHex(k==='lantern'?0xff7519:k==='lamp'?0xffcb74:0xffbd68)
         m.emissiveIntensity=on*(k==='lantern'?1.72:k==='lamp'?2.3:.65)
       }

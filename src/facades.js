@@ -52,10 +52,8 @@ export const styles={
   '학술관':{wall:0xbdbab3,trim:0xcbc8c1,joint:0xa7a49d,glass:0x37434a,kind:'stone',frame:0x6a6e70,roof:0xa3a19b},
   // 학생회관: khaki tile with long bands of blue glass, as the school photograph shows.
   '학생회관':{units:.14,wall:0xcbb994,trim:0xd8c9a8,frame:0x464b50,glass:0x46769a,kind:'ribbon',roof:0xa39c90},
-  // 신공학관: white panels and blue-green glass.
-  // 신공학관 and 남산학사: white grids screened in places by gold timber louvres over the glass.
+  // 신공학관: white grids screened in places by gold timber louvres over the glass.
   '신공학관':{wall:0xeceae4,trim:0xf6f4ef,glass:0x4b8796,kind:'screen',spandrel:0xe2e1dc,frame:0xc7cfd0,bay:3.2,slat:0xc9a25a,porch:'frame',porchColor:0xe07a2e,roof:0xa3a29c},
-  '남산학사':{wall:0xeceae4,trim:0xf6f4ef,glass:0x46707c,kind:'screen',frame:0xc7cfd0,bay:3,slat:0xc9a25a,roof:0xa5a39c},
   '동국대 박물관':{wall:0xd2c7b4,trim:0xe0d7c6,joint:0xbdb19c,kind:'stone',glass:0x3e5a5e,frame:0xc8ccc5},
   // MediaCenter: a small timber and glass pavilion under a red roof.
   'MediaCenter':{wall:0xa8774f,trim:0xb98a60,glass:0x51808a,kind:'curtain',spandrel:0x9b6d48,frame:0x6b4a33,roof:0xa8463a},

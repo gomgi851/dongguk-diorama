@@ -1,3 +1,4 @@
+import {namsan} from './namsan.js'
 import {buildings,entrances,streets,paths,bridges} from './footprints.js'
 import {grade,inside,exclude,walkway} from './land.js'
 import {parts} from './massing.js'
@@ -62,11 +63,6 @@ function doorSites(name,pts,area){
   }
   if(mapped.length)return sites
   // Unmapped buildings get one door on the facade closest to a walkway.
-  // Keep the dormitory porch on the lower walk, clear of both 108 stair lanes.
-  if(name==='남산학사'){
-    const i=pts.findIndex(([x,z])=>x===-177.5&&z===20)
-    if(i!==-1){add(i,0);return sites}
-  }
   const faces=[]
   for(let i=0;i<pts.length;i++){
     const e=edge(i)
@@ -250,6 +246,7 @@ function roofLights({pts,top}){
 function campusBlock(name,n,pts){
   group(name)
   if(name==='상록원 학생식당')return sangnokwon(pts)
+  if(name==='남산학사')return namsan(pts)
   const X=pts.map(p=>p[0]),Z=pts.map(p=>p[1]),cx=(max(...X)+min(...X))/2,cz=(max(...Z)+min(...Z))/2
   const low=min(...pts.map(p=>grade(...p))),high=max(...pts.map(p=>grade(...p)))
   const isMain=name==='본관',law=name==='법학관'||name==='만해관',lib=name==='중앙도서관'

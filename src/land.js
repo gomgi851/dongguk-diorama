@@ -54,6 +54,41 @@ for(let j=0;j<9;j++){
   run+=4.08
 }
 stairProfile.push([run,stairLength,4.66,4.66])
+// The short mapped link below the 108 stairs is a sloped drive with a side path.
+function dormDrive(){
+  group('남산학사 · 진입 차도')
+  exclude([[-193.8,12.8],stairStart],5)
+  const y=x=>-14.33+3.62*clamp((x+189.6)/20)
+  const z=x=>12.4-(x+169.6)*.4/24.2
+  function strip(a,b,left,right,h,c){
+    const p=(x,t)=>P(x,y(x)+h,z(x)+t)
+    quad(p(a,left),p(a,right),p(b,right),p(b,left),c)
+  }
+  for(const [a,b] of [[-193.8,-189.6],[-189.6,-169.6]]){
+    strip(a,b,-3.1,3.1,0,0x696771)
+    strip(a,b,1.58,3.1,.065,0xc4b6a4)
+    for(const v of [-2.82,1.38])strip(a,b,v,v+.1,.014,0xf3e5b1)
+    for(const t of [-3.1,1.58,3.1]){
+      const p=(x,h)=>P(x,y(x)+h,z(x)+t)
+      quad(p(a,-.43),p(a,.084),p(b,.084),p(b,-.43),0xa5998e)
+      strip(a,b,t,t+.14,.085,0xded3c9)
+    }
+  }
+  for(let x=-188.7;x<-170.5;x+=.82)strip(x,x+.025,1.72,3.1,.07,0x988c7c)
+  strip(-187.5,-187.22,-2.8,1.4,.018,0xf6efe1)
+  local(-186.4,y(-186.4),z(-186.4),0,()=>{
+    box(0,-.09,-2.71,.57,1.26,.44,0xffad25)
+    box(0,1.17,-2.71,.58,.12,.46,0x333940)
+    box(-.32,.93,-.58,.09,.143,4.28,0xfff9ed)
+    for(let j=0;j<8;j++)box(-.32,.922,-2.49+j*.525,.1,.16,.23,0xd3422e)
+    box(-.301,.33,-2.71,.058,.4,.23,0x333940)
+    box(-.34,.63,-2.71,.05,.052,.17,0xff882a,'lamp')
+    for(const x of [-1.3,0,1.3]){
+      cyl(x,x*.181,2.97,.072,1.05,0x4e5758,8)
+      cyl(x,x*.181+.86,2.97,.077,.1,0xffc74a,8)
+    }
+  })
+}
 function engineeringStairs(){
   group('신공학관 108계단')
   exclude([stairStart,stairEnd],6.4)
@@ -149,6 +184,17 @@ export function grade(x,z){
   const ground=fieldGround(x,z,graded)
   if(ground!==undefined)return ground
   if(radius<64&&depth<20)return mix(min(graded,h+.06),graded,smooth(0,4,max(abs(span)-34,depth-14,radius-57)))
+  if(x>=-198&&x<=-169.6&&abs(z-12.6)<9){
+    const y=-14.7+3.7*clamp((x+189.6)/20)
+    const w=smooth(-198,-193.8,x)*(1-smooth(4.2,9,abs(z-12.6)))
+    return mix(graded,y,w)
+  }
+  // Level the cut beneath the street-facing end of the dormitory.
+  if(x < -170 && x > -235 && z > 2 && z < 65){
+    const u=(x+186.4)*.572-(z-20.6)*.82
+    const v=(x+186.4)*.82+(z-20.6)*.572
+    return mix(-14.7,graded,smooth(0,5,max(abs(u+18)-14,abs(v-1)-11)))
+  }
   return graded
 }
 export function inside(x,z,pts){
@@ -321,7 +367,7 @@ const flights=streets.concat(paths).filter(([k,pts])=>k==='steps'&&pts[0][0]!==-
   .concat([[[-33,75],[-28,84],[-22,88]]])
 for(const pts of flights)corridor(pts,pts.map(p=>grade(...p)),false)
 for(const [type,pts] of streets.concat(paths)){
-  if(type==='service'||type==='steps'||type==='footway'&&pts[0][0]===-64.6)continue
+  if(pts[0][0]===-169.6||type==='service'||type==='steps'||type==='footway'&&pts[0][0]===-64.6)continue
   walkPlan(type==='footway'&&pts[0][0]===-36.8?pts.slice(0,2):reach(pts,walkways.concat(lanes),5))
 }
 walkPlan([[124,62],[126,74],[125,95]]);walkPlan([[102,74],[126,74],[154,75]])
@@ -453,6 +499,9 @@ function road(pts,width,service,lane=true,own=pts,split=true){
       for(const s of [-1,1]){
         const [u,v]=[x+cos(ang)*(t0+t1)/2-sin(ang)*s*(width/2+.1),z+sin(ang)*(t0+t1)/2+cos(ang)*s*(width/2+.1)]
         if(crossings.some(q=>hypot(q.x-u,q.z-v)<3.4)||carriageway(u,v,own)<width/2+.3||atJunction(u,v,5))continue
+        // Drop the street curb across both entrances.
+        if(u>-195&&u<-184&&v>8.8&&v<16.8)continue
+        if(u<-198&&u>-210&&v>24&&v<41)continue
         patch(f,t0,t1,s*width/2,s*(width/2+.22),.39,0xc9c4ba)
         quad(f(t0,s*width/2,.251),f(t1,s*width/2,.251),f(t1,s*width/2,.39),f(t0,s*width/2,.39),0xa9a49b,'ground')
       }
@@ -571,7 +620,9 @@ export function land(){
   box(50,-40,-2,620,3,540,0xc89e69);box(50,-47,-2,620.2,7,540.2,0x44362f)
   group('캠퍼스 도로')
   for(const [, ,pts] of buildings){exclude(pts,4.4,true);shadows.push([pts,6])}
+  exclude([[-224,36],[-209,-6],[-183,1],[-165,8],[-168,22],[-191,25],[-206,54]],2,true)
   for(const [type,pts] of streets){
+    if(pts[0][0]===-169.6)continue
     if(type==='steps'&&pts[0][0]===-113.6)continue
     // The new stair and the level walk by the library replace these mapped links.
     if(type==='steps'&&pts[0][0]===-56.9||type==='footway'&&pts[0][0]===-64.6)continue
@@ -585,6 +636,7 @@ export function land(){
   junctions.forEach(junction)
   crossings.forEach(zebra)
   aprons()
+  dormDrive()
   engineeringStairs()
   group('교문')
   for(const [,x,z] of gates)gateway(x,z)
@@ -620,14 +672,14 @@ export function land(){
 function aprons(){
   group('건물 둘레 포장')
   for(const [name,,pts] of buildings){
-    if(name==='정각원'||name==='동국대종각')continue
+    if(name==='정각원'||name==='동국대종각'||name==='남산학사')continue
     let area=0
     pts.forEach(([x,z],i)=>{const [a,b]=pts[(i+1)%pts.length];area+=x*b-a*z})
     for(let i=0;i<pts.length;i++){
       const [x,z]=pts[i],[a,b]=pts[(i+1)%pts.length],L=hypot(a-x,b-z)
       if(L<1)continue
       // The stair has its own side curbs at the foot of the two tall blocks.
-      if((name==='남산학사'||name==='신공학관')&&max(z,b)<18)continue
+      if(name==='신공학관'&&max(z,b)<18)continue
       // The library's north wall between the flights is met by the walk's own paving.
       if(name==='중앙도서관'&&(z+b)/2<32&&(x+a)/2<-56)continue
       const ang=Math.atan2(b-z,a-x)+(area<0?PI:0),nx=sin(ang),nz=-cos(ang)

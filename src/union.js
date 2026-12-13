@@ -1,22 +1,11 @@
-import {local,box,quad,P,cyl,tube,glow,max,min,cos,sin,PI} from './mesh.js'
-import {lettering} from './hangul.js'
+import {local,box,cyl,tube,glow,max,min,PI} from './mesh.js'
+import {universitySign} from './sign.js'
 
 // 학생회관 as the school photograph shows it from the north: the salmon tower carries an
 // overhanging lookout storey under a deep roof slab, an aerial mast stands on the main
 // roof beside it, and the name 동국대학교 with the university's flower stands on a steel
 // frame at the west end of the roof, facing the slope below.
-const steel=0x6f7377,letter=0x6c737a
-// The university's flower: petals in red, orange and yellow fanned round a point.
-function flower(cx,cy,d,R){
-  const petals=[[.35,0xd8432b],[.95,0xe9622b],[1.55,0xf08a2c],[2.15,0xf6b733],[2.75,0xf3a12f],[3.35,0xe5582a],[3.95,0xd8432b],[4.55,0xef7a2c],[5.15,0xf6c03a],[5.75,0xe9622b]]
-  for(const [t,c] of petals){
-    const L=R*(.75+.25*sin(t*3)),s=.2
-    const p=(r,a,z)=>P(cx+cos(a)*r,cy+sin(a)*r,z)
-    for(const z of [d-.06,d+.06]){
-      quad(p(R*.18,t,z),p(L*.55,t-s,z),p(L,t,z),p(L*.55,t+s,z),c)
-    }
-  }
-}
+const steel=0x6f7377
 export function studentUnion(blocks){
   const tower=blocks.find(b=>b.n===7),main=blocks.find(b=>b.roof==='garden')
   if(!tower||!main)return
@@ -46,13 +35,12 @@ export function studentUnion(blocks){
   for(const h of [6.5,8.4])for(const s of [-1,1])box(mx+s*1.05,mt+h-.5,mz,.05,.55,.05,steel)
   // The name sign: a steel frame along the north parapet near the west end, its grey
   // letters reading from the east, and the flower at the west end.
-  const sz=-168.9,ang=Math.atan2(2.6,28.1),size=2,y=mt+1.9
-  local(-201.6,mt,sz,ang,()=>{
-    for(const u of [5.4,2.7,0,-2.7,-5.4,-8.1])box(u,0,.3,.14,y-mt+size+.3,.14,steel)
-    for(const h of [1.2,y-mt+size*.5,y-mt+size+.15])box(-1.3,h,.3,14.2,.09,.1,steel)
-    for(const u of [5.4,0,-5.4])tube([u,0,1.6],[u,y-mt+size*.8,.36],.05,steel,5)
-    lettering('동국대학교',5.9-(5*size*1.16-size*.16)/2,y-mt,.13,size,letter,'solid',.16)
-    flower(-7.6,y-mt+size*.48,.05,1.35)
-    glow(-.8,y-mt+size*.5,-.8,13,0xfff1d6)
+  local(-201.6,mt,-168.9,Math.atan2(2.6,28.1),()=>{
+    for(const u of [5.4,2.7,0,-2.7,-5.4,-8.1])box(u,0,.3,.11,4.28,.14,steel)
+    for(const h of [1.2,2.66,4.12])box(-1.3,h,.3,14.2,.075,.1,steel)
+    for(const u of [5.4,0,-5.4])tube([u,0,1.6],[u,3.55,.36],.05,steel,5)
+    universitySign(-1.32,3,.24,15.46,.24)
+    for(const x of [5.45,3.43,1.41,-.61,-2.63,-6.3])
+      glow(x,2.7,-.12,4.5,x<-4?0x914112:0x575048)
   })
 }

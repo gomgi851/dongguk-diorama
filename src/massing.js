@@ -81,8 +81,6 @@ export const massing={
     [6,{},E(-185.3),S(-157)],
     [7,{style:{wall:0xd39b84,trim:0xdcab96,kind:'stone',joint:0xbf8b76,glass:0x2c3a42,frame:0x4f4a48}},E(-185.3),N(-157)],
   ],
-  // 남산학사 has seven storeys above ground and four below; on its slope eleven show.
-  '남산학사':[[11,{}]],
   // The school lists five storeys for 반야관 and two for 계산관A.
   '반야관':[[5,{}]],
   '계산관A':[[2,{}]],

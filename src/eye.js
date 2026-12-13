@@ -10,6 +10,8 @@ const spots={
   '명진관':[-1.2,17.12,20.4,13,25.4,48,54],
   '만해광장':[-94.37,6.4,-145,-101,4.2,-116,53],
   '정각원':[124,16.82,71,122,21.4,48,54],
+  '남산학사':[-205.63,-12.72,28.54,-197.63,-11.39,34.12,55],
+  '학생회관':[-202.5,-6.5,-202,-199,7,-168,53],
   '108계단':[-169.1,-9.03,13.7,-126,5.25,14.1,54],
   '본관':[-15.8,17.03,3.65,-32,20.7,1.4,59],
   '중앙도서관':[-30,17.1,27,-51,22.7,38,57],
@@ -49,12 +51,19 @@ export function eyeLevel(canvas,scene,redraw){
   function resize(){
     camera.aspect=innerWidth/innerHeight
     camera.fov=Math.min(85,baseFov*Math.max(1,1/Math.sqrt(camera.aspect)))
+    if(gateView){
+      // Fit both halves of the sign even in the narrow preview pane.
+      const distance=Math.max(9.76,8.55/(camera.aspect*Math.tan(camera.fov*PI/360)))
+      camera.position.set(-197.63-distance*.82,-12.72,34.12-distance*.572)
+      sky.position.copy(camera.position)
+    }
     camera.updateProjectionMatrix()
     redraw()
   }
-  let baseFov=50
+  let baseFov=50,gateView=false
   function show(name){
     const point=spots[name]
+    gateView=name==='남산학사'
     pointers.clear()
     sky.visible=!!point
     scene.fog=point?haze:null

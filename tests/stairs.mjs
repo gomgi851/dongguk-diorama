@@ -2,6 +2,7 @@
 // auto-generated walks. Both lanes must clear all 108 treads and 10 landings.
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import {lights} from '../src/mesh.js'
 import {campus} from '../src/model.js'
 
 const model=campus()
@@ -41,3 +42,36 @@ for(let flight=0;flight<=9;flight++){
   }
 }
 console.log('108계단 양쪽 통로와 계단참 확인 완료',count)
+
+// Test the final scene, including relief and nearby roads, in front of both
+// signs. The entrance is recessed in the same wing that carries the windows.
+const dorm=model.children.filter(m=>!m.isInstancedMesh)
+const probe=new T.Raycaster()
+function surface(x,z,y,dir,range){
+  probe.set(new T.Vector3(x,y,z),new T.Vector3(0,dir,0))
+  probe.far=range
+  return probe.intersectObjects(dorm,false)[0]
+}
+const angle=Math.atan2(-33.3,23.2)
+for(const u of [-15,-13,-20,-22])for(const v of [-.5,2,5,6.8]){
+  const x=-186.4+u*Math.cos(angle)-v*Math.sin(angle)
+  const z=20.6+u*Math.sin(angle)+v*Math.cos(angle)
+  const base=surface(x,z,-12.5,-1,2.3),ceiling=surface(x,z,-12.5,1,2)
+  assert.ok(base?.object.name.startsWith('남산학사')&&Math.abs(base.point.y+14.35)<.04,'Entrance paving')
+  assert.ok(ceiling?.object.name.startsWith('남산학사')&&ceiling.point.y>-11.4,'Entrance clearance')
+  if(v>0)assert.ok(surface(x,z,35,-1,30)?.object.name.startsWith('남산학사'),'Dorm above entrance')
+}
+for(let x=-192.1;x<-169.6;x+=.63){
+  for(const offset of [-1.95,.7,2.15]){
+    const z=12.4-(x+169.6)*.4/24.2+offset
+    const y=-14.33+3.62*Math.max(0,(x+189.6)/20)+(offset>1.58?.065:0)
+    const road=surface(x,z,y+.7,-1,1)
+    assert.ok(road?.object.name.includes('진입 차도')&&Math.abs(road.point.y-y)<.03,
+      `Driveway at ${x},${z}: ${road?.object.name} ${road?.point.y-y}`)
+  }
+}
+for(const key of ['word','yellow','orange','red']){
+  const sign=model.children.find(m=>m.name==='학생회관 · sign-'+key)
+  assert.ok(sign&&lights.some(([m,k])=>m===sign.material&&k==='sign-'+key),`Missing student union sign face: ${key}`)
+}
+console.log('남산학사 양쪽 입구와 진입 차도, 학생회관 간판 확인 완료')

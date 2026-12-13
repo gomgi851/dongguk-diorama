@@ -127,7 +127,7 @@ export function finish(){
     geo.setAttribute('color',new T.Float32BufferAttribute(c,3))
     geo.computeVertexNormals()
     const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
-    if(mat==='windows'||mat==='lamp'||mat==='lantern')lights.push([m,mat])
+    if(mat.startsWith('sign-')||mat==='windows'||mat==='lamp'||mat==='lantern')lights.push([m,mat])
     const mesh=new T.Mesh(geo,m)
     mesh.name=name+' · '+mat
     mesh.castShadow=mat!=='ground'&&mat!=='lamp';mesh.receiveShadow=true
