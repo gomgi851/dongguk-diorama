@@ -1,12 +1,13 @@
 {
   "name": "dongguk-diorama",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "dev": "node build.mjs --serve",
-    "model": "node export.mjs"
+    "model": "node export.mjs",
+    "test": "node tests/stairs.mjs"
   },
   "dependencies": {
     "esbuild": "^0.28.0",

@@ -10,7 +10,13 @@
 
 [캠퍼스 전경](dist/Overview.png) · [야경](dist/Night.png) · [코끼리상](dist/Elephants.png) · [부처님상](dist/Buddha.png) · [만해광장](dist/Manhae.png) · [108계단](dist/Stairs.png)
 
-## 둘러보기
+## 눈높이로 둘러보기
+
+오른쪽 **눈높이** 버튼을 누른 다음 아래에서 장소를 고르세요. 팔정도 연등 아래, 만해광장 돌계단, 108계단 초입 등 10곳에서 드래그로 시선을 돌리고 휠이나 두 손가락으로 확대할 수 있습니다. **모형** 버튼으로 돌아오면 같은 장소를 위에서 볼 수 있습니다.
+
+![팔정도 연등 아래에서 명진관을 바라본 야경](dist/EyeNight.png)
+
+## 모형 조작
 
 - 상단 막대에서 하루 중 원하는 시각을 선택합니다. 재생 버튼을 누르면 2분 동안 하루가 흐릅니다. 연등과 가로등, 실내등은 18시부터 서서히 켜지고 6시에 꺼집니다.
 - 드래그하면 회전하고 우클릭 드래그로 이동합니다. 휠로 확대하거나 원하는 지점을 두 번 누릅니다. 터치 화면에서는 두 손가락으로 이동하고 확대합니다.
@@ -21,9 +27,10 @@
 Node.js와 npm 환경에서 `npm ci` 후 실행합니다.
 
 - `npm run dev`는 http://127.0.0.1:4181 에서 개발용 뷰어를 실행합니다. 새로고침하면 코드 변경 사항이 반영됩니다.
+- `npm test`는 완성된 모델에서 108계단 양쪽의 디딤판과 계단참 236곳을 검사합니다.
 - `npm run build`는 HTML 뷰어를 생성합니다.
 - `npm run model`은 GLB를 생성합니다. 내보낸 파일을 다시 로드해 삼각형 수가 같은지 검사합니다. 반복 수목은 같은 지오메트리를 공유합니다.
-- 지형과 도로, 주차장, 교문은 `src/land.js`, 명진관과 일반 건물, 출입구, 정각교는 `src/architecture.js`, 건물 안의 높은 동과 낮은 동은 `src/massing.js`, 건물별 외장(벽 재료와 색, 창 형식, 현관)은 `src/facades.js`, 정각원과 종각은 `src/temple.js`, 팔정도와 연등은 `src/plaza.js`, 코끼리상과 부처님상은 `src/monuments.js`, 만해광장은 `src/manhae.js`, 대운동장은 `src/stadium.js`, 신공학관 광장과 도서관 길은 `src/alley.js`, 원흥관 동쪽 앞마당과 로비는 `src/wonheung.js`, 명진관 뒤뜰 쉼터는 `src/garden.js`, 상록원은 `src/sangnok.js`, 학생회관의 탑 머리와 옥상 간판은 `src/union.js`, 건물 이름 간판의 한글 글자는 `src/hangul.js`, 수목은 `src/forest.js`, 점등 시각은 `src/light.js`에서 조정합니다.
+- 눈높이 카메라와 하늘은 `src/eye.js`, 지형과 도로, 주차장, 교문은 `src/land.js`, 명진관과 일반 건물, 출입구, 정각교는 `src/architecture.js`, 건물 안의 높은 동과 낮은 동은 `src/massing.js`, 건물별 외장(벽 재료와 색, 창 형식, 현관)은 `src/facades.js`, 정각원과 종각은 `src/temple.js`, 팔정도와 연등은 `src/plaza.js`, 코끼리상과 부처님상은 `src/monuments.js`, 만해광장은 `src/manhae.js`, 대운동장은 `src/stadium.js`, 신공학관 광장과 도서관 길은 `src/alley.js`, 원흥관 동쪽 앞마당과 로비는 `src/wonheung.js`, 명진관 뒤뜰 쉼터는 `src/garden.js`, 상록원은 `src/sangnok.js`, 학생회관의 탑 머리와 옥상 간판은 `src/union.js`, 건물 이름 간판의 한글 글자는 `src/hangul.js`, 수목은 `src/forest.js`, 점등 시각은 `src/light.js`에서 조정합니다.
 
 ## 자료와 해석
 
@@ -43,6 +50,7 @@ Node.js와 npm 환경에서 `npm ci` 후 실행합니다.
 - 대운동장은 위성영상의 경기장 선과 카카오맵 스카이뷰, [학교 사진](https://www.dongguk.edu/campus/map/seoul)을 참고했습니다. 남쪽과 서쪽의 돌계단 관람석, 하프라인의 단상, 북쪽과 동쪽의 초록 펜스, 동쪽 끝 코트를 두었고 좌석 수와 관람석 단수는 추정했습니다.
 - 건물마다 둘레에 포장을 깔고, 지도에 길이 없는 출입구에는 가장 가까운 보행로나 차도까지 포장길을 이었습니다. 학교 경계 바깥의 서애로3길, 동호로25가길, 필동로1길과 정보문화관 옆 서비스 도로도 OpenStreetMap에서 더했습니다.
 - 교내 나무는 남산 숲보다 작게 두고, 수관이 벽이나 길, 출입구를 덮지 않도록 띄웠습니다. 출입구 앞은 나무를 비웠습니다.
+- 명진관의 석재와 창 배열, 팔정도 부처님상 앞의 사슬과 꽃, 정각원 현판은 학교 캠퍼스맵과 소개 사진을 기준으로 표현했습니다. 만해광장의 바닥 색은 사진마다 달라 흙바닥으로 통일하고 농구 선을 옅게 그렸습니다. 무대와 석탑의 세부 치수, 남산학사 출입구 위치, 눈높이 촬영 지점은 모형에 맞춰 정했습니다.
 - 실측한 건축 모형이 아닙니다. 건물별 층고와 외장, 계단 단수와 경사, 조형물 세부 비례, 수목은 추정했습니다. 특히 108계단은 12단씩 아홉 구간으로 나눠 모델링했습니다. 가을 연등과 점등 시간은 작품 속 설정입니다.
 
 건물 윤곽과 교내 길의 바탕 자료는 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)입니다. 로컬 좌표로 변환하고 범위를 잘라낸 데이터는 `src/footprints.js`와 `dist/footprints.js`에 있으며 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)을 따릅니다. Three.js의 MIT 라이선스는 `dist/THREE-LICENSE.txt`에 있습니다.

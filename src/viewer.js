@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {eyeLevel} from './eye.js'
 import {campus} from './model.js'
 import {lighting} from './light.js'
 import {PI,cos,sin,clamp} from './mesh.js'
@@ -53,6 +54,8 @@ const views=[
 ]
 const $=s=>document.querySelector(s)
 let time=930,dirty=true,active=0
+const eye=eyeLevel(canvas,scene,()=>dirty=true)
+const currentCamera=()=>eye.active?eye.camera:camera
 function resize(){
   const aspect=innerWidth/innerHeight
   renderer.setSize(innerWidth,innerHeight,false)
@@ -103,6 +106,14 @@ function animate(now){
 }
 function view(i,instant=false){
   const [,x,y,z,,angle,elev]=views[i]
+  if(eye.active){
+    if(i===6)setEye(false)
+    else{
+      select(i)
+      eye.show(views[i][0])
+      return
+    }
+  }
   select(i)
   fly(v3(x,y,z),100/framing(i),angle*PI/180,elev*PI/180,instant)
 }
@@ -136,10 +147,25 @@ function play(on){
 }
 $('#play').onclick=()=>play(!playing)
 $('#time').oninput=e=>{if(playing)play(false);setTime(Number(e.target.value))}
-$('#in').onclick=()=>fly(undefined,camera.zoom*1.42)
-$('#out').onclick=()=>fly(undefined,camera.zoom/1.42)
-$('#home').onclick=()=>view(0)
-$('#north').onclick=()=>fly(undefined,undefined,Math.atan(1/3))
+function setEye(on){
+  move=null
+  lastTap=null
+  if(on&&active===6)select(0)
+  controls.enabled=!on
+  eye.show(on?views[active][0]:null)
+  document.body.classList.toggle('eye',on)
+  const btn=$('#eye')
+  btn.setAttribute('aria-pressed',on)
+  btn.title=on?'모형으로 돌아가기':'눈높이 보기'
+  btn.setAttribute('aria-label',btn.title)
+  btn.querySelector('span').textContent=on?'모형':'눈높이'
+  if(!on)view(active,true)
+}
+$('#eye').onclick=()=>setEye(!eye.active)
+$('#in').onclick=()=>eye.active?eye.zoom(1.3):fly(undefined,camera.zoom*1.42)
+$('#out').onclick=()=>eye.active?eye.zoom(1/1.3):fly(undefined,camera.zoom/1.42)
+$('#home').onclick=()=>{if(eye.active)setEye(false);view(0)}
+$('#north').onclick=()=>eye.active?eye.orient(Math.atan(1/3)):fly(undefined,undefined,Math.atan(1/3))
 $('#names').onclick=()=>{
   names=!names;$('#names').setAttribute('aria-pressed',names)
   $('#labels').style.display=names?'flex':'none';dirty=true
@@ -148,17 +174,21 @@ $('#info').onclick=()=>$('dialog').showModal()
 $('dialog button').onclick=()=>$('dialog').close()
 $('dialog').onclick=e=>{if(e.target===$('dialog')&&!e.target.matches(':hover'))e.target.close()}
 $('#save').onclick=()=>{
-  renderer.render(scene,camera)
+  renderer.render(scene,currentCamera())
   const a=document.createElement('a')
-  a.href=canvas.toDataURL('image/png');a.download='동국대학교-'+views[active][0]+'-'+time+'.png';a.click()
+  a.href=canvas.toDataURL('image/png')
+  const clock=$('output').textContent.replace(':','')
+  a.download='동국대학교-'+views[active][0]+(eye.active?'-눈높이':'')+'-'+clock+'.png'
+  a.click()
 }
 let lastTap
 canvas.addEventListener('pointerup',e=>{
+  if(eye.active)return
   const {clientX:x,clientY:y,timeStamp:t}=e
   if(lastTap&&t-lastTap.t<330&&Math.hypot(x-lastTap.x,y-lastTap.y)<17){
     const ray=new T.Raycaster()
     ray.setFromCamera({x:x*2/innerWidth-1,y:1-y*2/innerHeight},camera)
-    const hit=ray.intersectObjects(model.children.filter(m=>!m.isInstancedMesh))[0]
+    const hit=ray.intersectObjects(model.children.filter(m=>m.visible&&!m.isInstancedMesh))[0]
     if(hit)fly(hit.point,camera.zoom*1.72)
     lastTap=null
   }else lastTap={x,y,t}
@@ -166,20 +196,22 @@ canvas.addEventListener('pointerup',e=>{
 function draw(){
   if(!dirty)return
   const span=100/camera.zoom
-  light(time,controls.target,span*Math.max(innerWidth/innerHeight,1))
-  renderer.render(scene,camera)
-  $('#north svg').style.transform='rotate('+(controls.getAzimuthalAngle()-Math.atan(1/3))+'rad)'
+  if(eye.active)eye.light(time)
+  light(time,eye.active?eye.camera.position:controls.target,eye.active?110:span*Math.max(innerWidth/innerHeight,1),eye.active)
+  renderer.render(scene,currentCamera())
+  $('#north svg').style.transform='rotate('+((eye.active?eye.camera.rotation.y:controls.getAzimuthalAngle())-Math.atan(1/3))+'rad)'
   const len=[1,2,5,10,20,30,50,100,200,500].filter(x=>x*innerHeight/span<=95).at(-1)||1
   $('.scale span').style.width=len*innerHeight/span+'px'
   $('.scale b').textContent=len+' m'
   $('.scale').style.color=span>350&&time>420&&time<1050?'#44392d':'white'
   $('.scale').style.filter=span>350?'none':'drop-shadow(0 1px 2px #281906)'
   if(names){
+    const cam=currentCamera()
     const used=[]
     tags.forEach((tag,i)=>{
-      const [,x,y,z]=views[i],p=v3(x,y+[9,16,9,13,13,6,0,6,3,6,3][i],i===0?-8:z).project(camera)
+      const [,x,y,z]=views[i],p=v3(x,y+[9,16,9,13,13,6,0,6,3,6,3][i],i===0?-8:z).project(cam)
       const u=(1+p.x)*innerWidth/2,v=(1-p.y)*innerHeight/2-17
-      const hide=used.some(([a,b])=>Math.abs(a-u)<86&&Math.abs(b-v)<38)||v<95||v>innerHeight-82||u<40||u>innerWidth-55
+      const hide=p.z< -1||p.z>1||used.some(([a,b])=>Math.abs(a-u)<86&&Math.abs(b-v)<38)||v<95||v>innerHeight-82||u<40||u>innerWidth-55
       tag.style.display=hide?'none':'flex'
       if(!hide){used.push([u,v]);tag.style.left=u+'px';tag.style.top=v+'px'}
     })
@@ -192,14 +224,15 @@ function loop(now){
     if(fraction>=1){setTime((time+Math.floor(fraction))%1440);fraction%=1}
   }
   if(move)animate(now)
-  else controls.update()
+  else if(!eye.active)controls.update()
   draw();requestAnimationFrame(loop)
 }
 function fit(){
   resize()
   controls.minZoom=100/(framing(6)*1.24)
   controls.maxZoom=12
-  view(active,true)
+  if(eye.active)eye.resize()
+  else view(active,true)
 }
 controls.addEventListener('change',()=>dirty=true)
 controls.addEventListener('start',()=>{move=null})

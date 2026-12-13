@@ -62,6 +62,11 @@ function doorSites(name,pts,area){
   }
   if(mapped.length)return sites
   // Unmapped buildings get one door on the facade closest to a walkway.
+  // Keep the dormitory porch on the lower walk, clear of both 108 stair lanes.
+  if(name==='남산학사'){
+    const i=pts.findIndex(([x,z])=>x===-177.5&&z===20)
+    if(i!==-1){add(i,0);return sites}
+  }
   const faces=[]
   for(let i=0;i<pts.length;i++){
     const e=edge(i)
@@ -404,7 +409,7 @@ function libraryPortal(y0,top,floor){
   for(let i=0;i<32;i++){const t=-i/32*PI*2;ring.push([-50.5+1.75*cos(t),38.4+2.7*sin(t)])}
   slab([[-54,33.8],[-47.05,33.8],[-47.05,43],[-54,43]],beamY,beamH,stone,0xcfc6b4,undefined,[ring])
   for(const y of [beamY+1.1,beamY+2.2])box(-50.5,y,38.4,7.02,.035,9.24,joint)
-  for(let k=0;k<6;k++)box(-46.98,beamY+1.35,35.3+k*1.2,.1,.95,.9,0x5f564a)
+  local(-47.04,beamY+1.08,38.4,PI/2,()=>lettering('중앙도서관',0,0,0,1.06,0x423c34))
   for(let i=0;i<8;i++){const t=i/8*PI*2;box(-50.5+2.6*cos(t),beamY-.03,38.4+3.6*sin(t),.3,.04,.3,0xffe6b8,'lamp')}
   glow(-50.5,beamY-.6,38.4,7,0xffcf8a)
   // Granite forecourt between the entry and the road, edged with stone bollards.
@@ -448,29 +453,47 @@ function myeongjin(){
         local(s*w/2,0,0,s*PI/2,()=>face(d,h,'side'))
       }
     }
+    // Staggered granite courses made of individual faces. Give these a local
+    // pattern so changing a wall does not randomize the trees across campus.
+    function courses(w,h,z){
+      for(let j=0;j<h/.31;j++){
+        const y=.31*j
+        for(let i=0;i<w/.85+1;i++){
+          const l=Math.max(0,i*.85-(j%2)*.425),r=Math.min(w,(i+1)*.85-(j%2)*.425)
+          if(r-l<.035)continue
+          const x=l-w/2,u=r-w/2-.013,t=min(h,y+.3)
+          quad(P(x,y,z),P(x,t,z),P(u,t,z),P(u,y,z),tone(0xbdb5aa,1+.087*sin(i*71+j*513)))
+        }
+      }
+    }
     function face(w,h,kind){
-      const n=kind==='wing'?6:kind==='end'?3:Math.max(1,Math.floor(w/4.2))
+      courses(w,h,-.038)
+      const end=kind==='end',wing=kind==='wing'
+      const n=wing?6:end?3:Math.max(1,Math.floor(w/4.2))
       const step=(w-1.6)/n
       for(let i=0;i<n;i++){
-        const x=(i-(n-1)/2)*step
+        // A central triplet and two single lights in each gabled end.
+        const x=end?(i-1)*3.72:(i-(n-1)/2)*step
+        const k=end&&i!==1?1:3,ww=end?1.19:(step-1.1)/k
+        const width=ww*k
         for(let j=0;j<3;j++){
-          const y=.98+j*4.07,k=kind==='end'?1:3,ww=(step-.84)/k
-          box(x,y-.13,-.075,step-.52,2.66,.2,0x877766)
+          const y=.98+j*4.07
+          box(x,y-.08,-.062,width+.14,2.64,.092,0x736b61)
           for(let m=0;m<k;m++){
             const u=x+(m-(k-1)/2)*ww
-            pane(u,y,-.19,ww-.11,2.45,tone(dark,rand(.71,1.25)))
-            box(u,y+1.6,-.25,ww,.092,.08,0x272e37)
-            if(m<k-1)box(u+ww/2,y-.1,-.22,.16,2.66,.28,rim)
+            pane(u,y,-.135,ww-.17,2.45,tone(dark,rand(.8,1.38)))
+            for(const dy of [.72,1.65])box(u,y+dy,-.2,ww-.09,.06,.07,0x232c35)
+            for(const side of [-1,1])box(u+side*(ww/2-.08),y,-.19,.045,2.46,.07,0x24282a)
+            if(m<k-1)box(u+ww/2,y-.07,-.159,.145,2.63,.304,ash)
           }
-          box(x,y-.23,-.22,step-.31,.16,.44,rim)
-          box(x,y+2.47,-.19,step-.39,.14,.25,rim)
+          for(const side of [-1,1])box(x+side*(width/2+.045),y-.09,-.14,.15,2.65,.27,ash)
+          box(x,y-.19,-.16,width+.39,.14,.38,0xd1c7bb)
+          box(x,y+2.47,-.14,width+.37,.13,.29,ash)
         }
-        if(i>0)box(x-step/2,.6,-.07,.35,h-.8,.42,stone)
-      }
-      for(let j=0;j<3;j++)box(0,3.95+j*4.06,-.055,w,.12,.18,rim)
-      for(let j=0;j<Math.floor(h/.32);j++){
-        const y=j*.32
-        if(y%4.07<.72 || y%4.07>3.72) box(0,y,-.025,w,.027,.08,0x907e6f)
+        if(wing&&i>0&&i%2===0){
+          cyl(x-step/2,.12,-.2,.085,h-.04,0x7c7c73,8)
+          for(let j=0;j<5;j++)box(x-step/2,1+j*2.55,-.16,.22,.074,.3,0x928d81)
+        }
       }
     }
     for(const s of [-1,1]){
@@ -484,7 +507,10 @@ function myeongjin(){
         masonry(11.1,23.3,13.6,'end')
         for(const z of [-11.65,11.65]){
           tri(P(-5.8,13.6,z),P(0,17,z),P(5.8,13.6,z),ash)
-          for(let k=-2;k<=2;k++)box(k*.75,14.05,z,.41,1.3-abs(k)*.28,.21,slate)
+          for(let k=-1;k<=1;k++){
+            box(k*.73,14.23,z,.67,1.26,.18,rim)
+            box(k*.73,14.35,z,.48,1.05,.21,0x293335)
+          }
         }
         for(const k of [-1,1]){
           const a=Math.atan2(3.4,5.8)
@@ -509,18 +535,22 @@ function myeongjin(){
         box(s*x,0,-1.51,1.38,3.3,1.22,stone)
         box(s*x,3.3,-1.51,1.47,.35,1.24,rim)
       }
+      local(s*3.42,0,-1.705,0,()=>courses(2.66,21.91,0))
+      local(s*4.82,0,7.5,s*PI/2,()=>courses(17,21.95,0))
       box(s*.97,5.25,-1.05,1.74,14.2,.2,slate,'windows')
+      box(s*.97,5.25,-1.22,.072,14.2,.12,0x202c32)
+      for(let k=-2;k<=2;k++)box(s*.97+k*.35,19.55,-1.34,.28,.95,.73,ash)
+      box(s*.97,19.39,-1.36,1.86,.16,.84,rim)
+      box(s*3.43,14.15,-1.8,2.61,.2,.29,rim)
       for(let j=0;j<15;j++)box(s*.97,5.24+j,-1.18,1.72,.085,.12,0x202c32)
       for(let j=0;j<4;j++){
         const z=2.7+j*3.6
-        box(s*4.74,14,z,.16,4,1.39,slate)
-        for(let i=0;i<4;i++)box(s*4.85,14+i,z,.16,.095,1.39,0x242728)
+        box(s*4.83,14,z,.16,4,1.39,slate)
+        for(let i=0;i<4;i++)box(s*4.91,14+i,z,.16,.095,1.39,0x242728)
         box(s*4.86,13.74,z,.29,.27,1.72,rim)
       }
-      for(let j=0;j<57;j++){
-        const t=j*.37+.1
-        box(s*4.735,t,7.5,.13,.014,16.45,0x9d8873)
-        box(s*3.42,t,-1.7,2.61,.017,.035,0x8e7663)
+      for(let j=0;j<4;j++){
+        box(s*3.42,4.04+j*4.02,-1.75,.18,.28,.23,0x918a7c)
       }
       for(let j=0;j<10;j++)box(s*4.42,22,.1+j*1.7,.62,.68,1,ash)
     }
@@ -531,7 +561,23 @@ function myeongjin(){
       tri(P(0,3.3,-1.33),P(...p(2,a)),P(...p(2,b)),0x322d2b)
       tube(p(2.15,a),p(2.15,b),.21,rim,6)
     }
-    for(const s of [-1,1])pane(s*.71,.18,-1.41,1.32,3.2,0x543d2d)
+    // Align the door threshold with the eighth tread and bridge to the facade.
+    box(0,0,-1.44,10.95,1.125,1.39,cream)
+    for(const s of [-1,1]){
+      pane(s*.78,1.125,-1.41,1.5,2.22,0x65402a)
+      box(s*.78,1.56,-1.47,1.22,1.62,.048,0x39505c,'windows')
+      box(s*.78,2.33,-1.51,1.23,.085,.07,0x5b3926)
+      tube([s*.27,1.85,-1.57],[s*.27,2.42,-1.57],.034,0xb59961,8)
+      box(s*1.66,1.125,-1.51,.18,2.36,.25,0x59422e)
+      box(s*3.21,2.05,-2.16,1.35,1.14,.085,0x584831)
+      for(let i=0;i<6;i++)box(s*3.21,2.2+i*.132,-2.21,i===5?.6:1,.032,.016,0xd0b785)
+    }
+    for(let k=1;k<8;k++){
+      const a=k*PI/8
+      tube([0,3.35,-1.52],[1.95*cos(a),3.35+1.58*sin(a),-1.52],.036,0x785d42)
+    }
+    box(0,3.24,-1.51,3.96,.14,.18,0x775336)
+    for(let j=0;j<8;j++)box(0,.111+j*.145,-6.32+j*.52,10.95,.012,.058,0xc9bfad)
     box(0,21.18,7.5,9.77,.36,17.72,rim)
     box(0,22,7.5,9.42,.1,17,0x736f6a)
     for(const z of [-.56,15.55])for(let j=-3;j<=3;j++)box(j*1.39,22,z,.93,.81,1,ash)

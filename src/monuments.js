@@ -20,9 +20,21 @@ function elephant(x,z,h,angle,baby=false){
     ell(0,2.18,1.35,.72,.82,.71)
     for(const s of [-1,1]){
       ell(s*.23,2.66,1.38,.37,.34,.49)
-      ell(s*.79,2.12,1.04,.36,.76,.21,tone(c,.87))
-      ell(s*.88,2.47,1.11,.37,.43,.21)
-      ell(s*.94,2.34,1.23,.24,.31,.105,tone(c,.67))
+      // Flared ears with a rolled upper edge, a concave centre and a folded tip.
+      const edge=[[.48,2.68,1.47],[.67,2.89,1.34],[1,2.94,1.1],[1.25,2.73,.91],
+        [1.31,2.48,.83],[1.29,2.21,.91],[1.15,1.94,.91],[1.06,1.69,.99],
+        [.92,1.55,1.15],[.76,1.65,1.34],[.61,1.98,1.45],[.5,2.42,1.55]]
+      const point=(i,t,back=0)=>{
+        const [x,y,z]=edge[i%edge.length]
+        return [s*(.91+(x-.91)*t)*h,(2.32+(y-2.32)*t)*h,(.94+(z-.94)*t+.14*t*t-back)*h]
+      }
+      for(let i=0;i<edge.length;i++){
+        const a=point(i,1),b=point(i+1,1),d=point(i,1,.093),e=point(i+1,1,.093)
+        tri(P(...point(i,0)),P(...a),P(...b),tone(c,.81))
+        tri(P(...point(i,0,.12)),P(...d),P(...e),c)
+        quad(P(...a),P(...b),P(...e),P(...d),c)
+        tube(a,b,h*(i<4?.064:.034),tone(c,1.13),8)
+      }
       ell(s*.49,2.32,1.79,.083,.069,.057,0x202522)
       ell(s*.45,2.42,1.78,.176,.059,.11)
       for(const k of [-1,1]){
@@ -40,6 +52,10 @@ function elephant(x,z,h,angle,baby=false){
       points.push([.26*sin(t*PI),2.48-2.85*t+.72*t*t+.44*t**6,1.76+.56*t+.5*t**5,.335-.229*Math.sqrt(t)])
     }
     bend(points)
+    for(let i=2;i<19;i+=2){
+      const [x,y,z,r]=points[i]
+      ell(x,y,z,r*1.035,.042,r*1.05,tone(c,.76))
+    }
     bend([[0,2.17,-1.55,.1],[.05,1.44,-1.89,.062],[-.16,.88,-1.97,.04],[-.27,.6,-1.93,.067]],tone(c,.81))
   })
 }
@@ -171,7 +187,23 @@ export function shrine(){
       quad(P(2.39*cos(a),9.17,2.39*sin(a)),P(2.39*cos(b),9.17,2.39*sin(b)),P(2.39*cos(b),9.74,2.39*sin(b)),P(2.39*cos(a),9.74,2.39*sin(a)),stone)
       quad(P(.73*cos(a),9.17,.73*sin(a)),P(.73*cos(b),9.17,.73*sin(b)),P(.73*cos(b),9.74,.73*sin(b)),P(.73*cos(a),9.74,.73*sin(a)),stone)
     }
-    glow(0,3,-1.05,6,0xffc251)
+    // Short bronze chain between the two front jambs, above the offering step.
+    for(const sign of [-1,1]){
+      tube([sign*1.19,2.17,-2.92],[sign*1.19,2.17,-3.05],.14,jade,14)
+      box(sign*1.25,1.16,-2.93,.44,1.18,.32,stone)
+    }
+    const link=t=>[t*1.19,1.66+.51*t*t,-3.05]
+    for(let i=-16;i<16;i++){
+      const a=link(i/16),b=link((i+1)/16)
+      tube(a,b,.026,jade,6)
+      orb(...a,.044,.037,.036,i%2?jade:0x5f857c,6)
+    }
+    cyl(0,1.19,-3.36,.16,.25,0x968778,14,.23)
+    for(let j=0;j<11;j++){
+      const t=j*2.4
+      orb(.2*cos(t),1.47+.045*sin(t*5),-3.36+.2*sin(t),.088,.079,.091,[0xfbefdc,0xd25367,0xf8aa60][j%3],7)
+    }
+    glow(0,1.24,-1.05,4,0xffc251,1)
     for(let i=0;i<38;i++){
       const a=i*tau/38,x=13+5.88*cos(a),z=10+5.88*sin(a)
       if(abs(x-13)>2.1){

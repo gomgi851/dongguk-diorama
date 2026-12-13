@@ -65,9 +65,10 @@ function engineeringStairs(){
         const v=mix(y,h,(i+1)/count)+.29,x=a+w*(i+.5)
         box(x,v-.85,0,w+.003,.85,5.6,0xd0c5b8)
         if(h!==y)box(x-w*.44,v,0,.039,.009,5.58,0x887b70)
-        for(const s of [-1,1])box(x,v-1.39,s*2.97,w+.006,1.62,.34,0x978c7b)
+        for(const s of [-1,1])if(s>0||b<stairLength-.01)box(x,v-1.39,s*2.97,w+.006,1.62,.34,0x978c7b)
       }
       for(const z of [-2.84,0,2.84]){
+        if(z<0&&b>=stairLength-.01)continue
         for(const q of [.78,1.3])tube([a,y+q,z],[b,h+q,z],.045,metal,7)
         const n=h===y?1:3
         for(let j=0;j<n;j++)cyl(mix(a,b,j/n),mix(y,h,j/n)+.27,z,.042,1.06,metal,7)
@@ -75,6 +76,7 @@ function engineeringStairs(){
       if(h===y){
         for(const s of [-1,1]){
           box(a+.25,y+.3,s*1.37,.38,.018,2.5,0xd6a44b)
+          if(s<0&&b>=stairLength-.01)continue
           box(a+.53,y+.56,2.96*s,.27,.49,.26,metal)
           box(a+.53,y+1.05,2.96*s,.23,.15,.22,0xffdd95,'lamp')
           glow(a+.53,y+1.11,2.96*s,2.6,0xffad53)
@@ -239,6 +241,11 @@ function reach(pts,lines,gap){
 const plans=new Map(),planKey=pts=>pts.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(';')
 let frozen=false
 function walkPlan(pts){
+  // Reserve the full width of the upper landing for the turn towards Wonheung.
+  if(pts[0][0]===stairEnd[0]&&pts[0][1]===stairEnd[1]&&pts[1][1]<10){
+    const edge=[-113.76,10.25]
+    return [{steep:false,pts:[stairEnd,edge]},...walkPlan([edge,...pts.slice(1)])]
+  }
   const k=planKey(pts)
   if(plans.has(k))return plans.get(k)
   const S=[],vs=[0]
@@ -619,6 +626,8 @@ function aprons(){
     for(let i=0;i<pts.length;i++){
       const [x,z]=pts[i],[a,b]=pts[(i+1)%pts.length],L=hypot(a-x,b-z)
       if(L<1)continue
+      // The stair has its own side curbs at the foot of the two tall blocks.
+      if((name==='남산학사'||name==='신공학관')&&max(z,b)<18)continue
       // The library's north wall between the flights is met by the walk's own paving.
       if(name==='중앙도서관'&&(z+b)/2<32&&(x+a)/2<-56)continue
       const ang=Math.atan2(b-z,a-x)+(area<0?PI:0),nx=sin(ang),nz=-cos(ang)

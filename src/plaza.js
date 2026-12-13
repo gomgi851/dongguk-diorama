@@ -12,6 +12,43 @@ function bench(x,z,a){
     }
   })
 }
+// Layered, trained pines and small stone pagodas flanking the court.
+function pine(x,z,size){
+  local(x,15.25,z,0,()=>{
+    const bark=0x503e31
+    const at=t=>[.21*sin(t*7)*size,t*size,.15*cos(t*5)*size]
+    for(let j=0;j<7;j++)tube(at(j/8),at((j+1)/8),size*(.041-j*.004),bark,7,size*(.037-j*.004))
+    for(let i=0;i<11;i++){
+      const t=i/11,a=2.4*i,r=(.34-.29*t)*size
+      const x=r*cos(a),z=r*sin(a),h=(.35+.58*t)*size
+      const tip=[x,h,z],joint=[.8*x,h-.11*size,.8*z]
+      tube(at(h/size-.17),joint,.017*size,bark,6,.01*size)
+      tube(joint,tip,.013*size,bark,6,.007*size)
+      for(let k=0;k<4;k++){
+        const b=a+1.57*k
+        orb(x+.095*size*cos(b),h+.02*size*sin(b),z+.09*size*sin(b),.17*size,.089*size,.15*size,
+          tone(0x3c5f2c,.9+.22*sin(b+i)),8)
+      }
+    }
+  })
+}
+function pagoda(x,z){
+  local(x,15.25,z,0,()=>{
+    box(0,0,0,1.4,.21,1.4,rock)
+    box(0,.21,0,1.05,.4,1.05,0xcabda7)
+    for(let j=0;j<5;j++){
+      const w=1.43-j*.147,y=.61+.43*j
+      box(0,y,0,w*.45,.27,w*.45,0x938875)
+      box(0,y+.27,0,w,.077,w,0xb4a994)
+      for(let k=0;k<4;k++)local(0,0,0,k*PI/2,()=>{
+        const a=w*.5,b=w*.23
+        quad(P(-a,y+.347,-a),P(a,y+.347,-a),P(b,y+.43,-b),P(-b,y+.43,-b),0xd5c8b1)
+      })
+    }
+    cyl(0,2.76,0,.178,.43,rock,8,.033)
+    orb(0,3.01,0,.105,.1,.105,0x927950,8)
+  })
+}
 function lanternArc(x,z,a,b,num,sag,height){
   const at=t=>[x+(a-x)*t,height-sag*4*t*(1-t),z+(b-z)*t]
   for(let k=0;k<14;k++)tube(at(k/14),at((k+1)/14),.023,metal,4)
@@ -52,13 +89,18 @@ function lanterns(){
     tube([x,y,z],p(8.6,t+PI/12),.05,metal,5)
     tube(p(1.4,t),p(1.4,t+PI/12),.05,metal,5)
     lanternArc(13+1.4*cos(t),-8+1.4*sin(t),x,z,7,.49,22.72)
-    if(j%6===0)cyl(x,15.24,z,.073,7.5,metal,6)
+    // Keep all eight walks clear. Support the lantern hoop over the lawn sectors.
+    if(j%3===1){
+      const [u,,v]=p(8.6,t+PI/24)
+      cyl(u,15.24,v,.061,7.5,metal,6)
+      tube([u,21.97,v],[x,22.72,z],.034,metal,5)
+    }
   }
 }
 export function plaza(){
   group('팔정도')
   box(14,15,-9,80,.12,80,0xc3b39b,'ground')
-  box(16,15.115,-9,68,.13,65,0x8d9e49,'ground')
+  box(14.8,15.115,-9,65.6,.13,65,0x8d9e49,'ground')
   box(13,15,39,89,.22,13.7,0xc7b59e,'ground')
   for(let s of [-1,1])box(13+s*45,15,-8,5,.12,83,0xbdb39c,'ground')
   local(13,15.25,-8,0,()=>{
@@ -113,7 +155,9 @@ export function plaza(){
     }
     for(let j=0;j<6;j++){
       const x=s===1?59:-27,z=-39+12*j
-      tree(x,z,rand(8.1,12.6),j%2?'gold':'red',15.25,.79)
+      // Leave the two doors and the marked parking strip on the main hall side clear.
+      const tx=s<0&&j<3?-30.25:x
+      tree(tx,s<0&&j===3?-6.2:z,rand(8.1,12.6),j%2?'gold':'red',15.25,.79)
       tree(13+s*rand(42,43),48+j*6.7,rand(8.2,12.7),'gold',15.25,.76)
     }
     for(let i=0;i<3;i++)tree(13+s*(17+i*10),36.5,rand(6,8.4),i%2?'red':'gold',15.23,.72)
@@ -129,13 +173,22 @@ export function plaza(){
     box(13,15.225,32.5+.74*i,87,.008,.019,0xa99b83,'ground')
   }
   for(let i=0;i<60;i++)box(-30+1.45*i,15.225,38.7,.02,.01,12.4,0xa99b83,'ground')
-  for(const x of [-33,-29,61])for(const z of [-37,-24,-10,3,16])tree(x,z,rand(1.4,2.5),'bush')
+  for(const x of [-33,-29,61])for(const z of [-37,-24,-10,3,16]){
+    const h=rand(1.4,2.5)
+    tree(x<0?-30.4:x,x<0&&z===3?6:z,h,'bush')
+  }
   for(const s of [-1,1]){
     for(let j=0;j<4;j++){
       const x=13+s*(4+j*1.5)
       tree(x,21.86,1.35,'bush',15.25,1.6)
       for(let i=0;i<9;i++)orb(x+rand(-.7,.7),16.4,21.86+rand(-.4,.4),.19,.16,.18,pick([0xc93424,0xe84029,0xe9aa43]),6)
     }
+  }
+  for(const s of [-1,1]){
+    pine(13+s*12,15,5.3)
+    pine(13+s*10.9,-32,3.5)
+    pine(13+s*9.4,46,5.2)
+    pagoda(13+s*10.5,7.5)
   }
   lanterns()
 }

@@ -1,4 +1,4 @@
-import {group,local,box,quad,P,cyl,tube,tone,rand,sin,cos,PI,glow} from './mesh.js'
+import {group,local,box,quad,P,cyl,tube,tone,rand,sin,cos,abs,PI,glow} from './mesh.js'
 const red=0xb53821,teal=0x19695c,sky=0x51a798,gold=0xe9ad49,ink=0x29323e,ivory=0xf0dfc1
 // Each half of a hipped Korean roof sweeps from the ridge to the upturned eave.
 function tiledRoof(w,d,y,h,hip){
@@ -62,10 +62,35 @@ export function temple(){
       for(let j=0;j<4;j++)box(0,8.2+j*.17,0,22+j*.68,.17,13+j*.67,j%2?teal:red)
       box(s*4.25,0,12.76,.73,2.86,5.38,0xc6b497)
     }
-    box(0,7.4,6.95,4.4,1.27,.16,gold);box(0,7.46,7.04,4.26,1.15,.08,0x302822)
-    for(const x of [-1.22,0,1.22]){
-      for(let j=0;j<3;j++)box(x,7.75+j*.23,7.1,.61,.07,.05,gold)
-      box(x,7.65,7.1,.07,.78,.05,gold)
+    box(0,7.19,7.38,4.4,1.27,.16,gold);box(0,7.25,7.47,4.26,1.15,.08,0x302822)
+    // Exterior plaque reads 正覺院 from right to left. Coordinates in each
+    // glyph are measured from its upper left corner on the front (+Z) side.
+    const glyphs=[
+      ['1,1 9,1','5.5,1 5.5,9','5.5,4.6 9,4.6','2.1,4.5 2.1,9','.4,9 9.6,9'],
+      ['3.5,.5 1.6,1 1.6,3.7','1.6,2.2 3.2,2.2','1.6,3.6 3.3,3.6',
+       '4,.6 6,1.9','6,.6 4,1.9','4,2.3 6,3.5','6,2.3 4,3.5','6.8,.8 8.5,.8 8.5,3.8',
+       '7,2.1 8.5,2.1','7,3.4 8.5,3.4','.7,5.3 .7,4.2 9.4,4.2 9.2,5.3',
+       '2.9,5.1 7.1,5.1 7.1,8 2.9,8 2.9,5.1','3,6 7,6','3,7 7,7',
+       '4,8 3,9.2 1,9.8','6,8 6,9.5 8.7,9.5 9.2,8.6'],
+      ['.9,9.6 .9,1 3.2,1 2.2,4 3,5.5 3,7 1.5,7.2','6.4,.4 6.7,1.7',
+       '4,3.1 4,1.8 9.4,1.8 9.4,3.1','4.8,3.8 8.6,3.8','3.7,5.5 9.6,5.5',
+       '5.5,5.5 5.2,8 4.5,9 3.5,9.6','7.4,5.5 7.4,9.3 9.3,9.3 9.6,8.1']
+    ]
+    glyphs.forEach((paths,j)=>{
+      for(const path of paths){
+        const p=path.split(' ').map(pair=>{
+          const [x,y]=pair.split(',').map(Number)
+          return [1.25*(1-j)+.101*(x-5),8.34-.1*y,7.54]
+        })
+        for(let i=1;i<p.length;i++)tube(p[i-1],p[i],j===1?.031:.043,gold,6)
+      }
+    })
+    for(const x of [-2.12,2.12])box(x,3.47,6.54,.47,3.61,.09,0xf0e7cd)
+    for(let i=-10;i<=10;i++){
+      const x=i*.98
+      if(abs(x)<2.6)continue
+      cyl(x,7.83,6.81,.127,.13,sky,8)
+      tube([x,7.9,6.82],[x,7.9,6.98],.076,gold,8)
     }
     tiledRoof(14.8,9.6,8.78,4.84,8.7)
     for(const x of [-10,-6,6,10]){
