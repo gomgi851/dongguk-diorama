@@ -1,0 +1,332 @@
+import {buildings,streets} from './footprints.js'
+import {group,local,box,quad,tri,P,tube,slab,cyl,ring,tone,color,rand,cos,sin,abs,max,min,hypot,clamp,smooth,tau,PI,glow} from './mesh.js'
+
+import {relief} from './relief.js'
+import {manhae,courtPose} from './manhae.js'
+export const shadows=[], exclusions=[]
+const mix=(a,b,v)=>a+(b-a)*v
+// Tie each junction to a common height. These are local design elevations,
+// interpolated between the terraces rather than individual survey readings.
+const roadProfiles=[
+  [17,18],
+  [-19,-15,-13.6,-6,-3,1.7,9.1,10.8,11.2,11.7,13.3,14,15,15,15,15,15,15,15,15,15,15,15,15],
+  [-2,-5,-6,-7],
+  [-1,2.3,6.1,10.1,13,14,15,15],
+  [9.1,7.4,5.7,.4,-2,0,0,-1,-17,-18],
+  [1.7,4,11],
+  [15,13.9,13,7.6,7,6.8,6.4,2,2.3,4,4.2,4.4,6.2,6.4,6.5],
+  [2,2.1,1.8,-1.3,-1.9,-5.2,-5.4,-6],
+  [18,16.2,15.6,15,15],
+  [1.8,1.8,1.5,1],
+  [-3,-2.5]
+]
+const beds=new Map()
+function corridor(pts,profile,road=true){
+  if(profile.length!==pts.length)throw Error('Incorrect grade profile')
+  for(let i=1;i<pts.length;i++){
+    const [x,z]=pts[i-1],[a,b]=pts[i],dx=a-x,dz=b-z
+    const inner=road?4.15:2.75,outer=road?10:5
+    const line={x,z,dx,dz,len:dx*dx+dz*dz,start:profile[i-1],rise:profile[i]-profile[i-1],inner,outer}
+    for(let u=Math.floor((min(x,a)-outer)/16);u<=Math.floor((max(x,a)+outer)/16);u++)
+      for(let v=Math.floor((min(z,b)-outer)/16);v<=Math.floor((max(z,b)+outer)/16);v++){
+        const id=u+100*v
+        if(!beds.has(id))beds.set(id,[])
+        beds.get(id).push(line)
+      }
+  }
+}
+streets.filter(([k])=>k==='service').forEach(([,pts],i)=>corridor(pts,roadProfiles[i]))
+// Nine flights with level landings fit the mapped stair axis beside Engineering.
+const stairStart=[-169.6,12.4],stairEnd=[-113.6,13.5]
+const stairLength=hypot(56,1.1),landing=(stairLength-108*.34)/10
+const stairProfile=[]
+let run=0
+for(let j=0;j<9;j++){
+  const y=-11+j*1.74
+  stairProfile.push([run,run+landing,y,y])
+  run+=landing
+  stairProfile.push([run,run+4.08,y,y+1.74])
+  run+=4.08
+}
+stairProfile.push([run,stairLength,4.66,4.66])
+function engineeringStairs(){
+  group('신공학관 108계단')
+  exclude([stairStart,stairEnd],6.4)
+  local(-169.6,0,12.4,Math.atan2(1.1,56),()=>{
+    const metal=0x495953
+    for(const [a,b,y,h] of stairProfile){
+      const count=h===y?1:12,w=(b-a)/count
+      for(let i=0;i<count;i++){
+        const v=mix(y,h,(i+1)/count)+.29,x=a+w*(i+.5)
+        box(x,v-.85,0,w+.003,.85,5.6,0xd0c5b8)
+        if(h!==y)box(x-w*.44,v,0,.039,.009,5.58,0x887b70)
+        for(const s of [-1,1])box(x,v-1.39,s*2.97,w+.006,1.62,.34,0x978c7b)
+      }
+      for(const z of [-2.84,0,2.84]){
+        for(const q of [.78,1.3])tube([a,y+q,z],[b,h+q,z],.045,metal,7)
+        const n=h===y?1:3
+        for(let j=0;j<n;j++)cyl(mix(a,b,j/n),mix(y,h,j/n)+.27,z,.042,1.06,metal,7)
+      }
+      if(h===y){
+        for(const s of [-1,1]){
+          box(a+.25,y+.3,s*1.37,.38,.018,2.5,0xd6a44b)
+          box(a+.53,y+.56,2.96*s,.27,.49,.26,metal)
+          box(a+.53,y+1.05,2.96*s,.23,.15,.22,0xffdd95,'lamp')
+          glow(a+.53,y+1.11,2.96*s,2.6,0xffad53)
+        }
+      }
+    }
+  })
+}
+const joints=stairProfile.map(q=>q[0]/stairLength).concat(1)
+corridor(joints.map(t=>[-169.6+56*t,12.4+1.1*t]),stairProfile.map(q=>q[2]).concat(4.66),false)
+corridor([[-113.6,13.5],[-103,13.9]],[4.66,4.66],false)
+corridor([[-103,13.9],[-87.3,7.9]],[4.66,6.35],false)
+corridor([[-37,23],[-60,22],[-85,21],[-110,20]],[15,14.5,6.8,4.6],false)
+corridor([[-49,-104],[-64,-108],[-69,-106]],[6.9,2.65,1.88],false)
+corridor([[15,83],[15,89.7]],[16.6,19.4],false)
+function roadElevation(x,z,h){
+  const candidates=beds.get(Math.floor(x/16)+100*Math.floor(z/16))
+  if(!candidates)return h
+  let w=0,total=0,elevation=0
+  for(const q of candidates){
+    const t=clamp(((x-q.x)*q.dx+(z-q.z)*q.dz)/q.len)
+    const d2=(x-q.x-q.dx*t)**2+(z-q.z-q.dz*t)**2
+    if(d2>=q.outer*q.outer)continue
+    const influence=1-smooth(q.inner,q.outer,Math.sqrt(d2))
+    const weight=influence/(.03+d2)
+    w=max(w,influence)
+    elevation+=(q.start+q.rise*t)*weight
+    total+=weight
+  }
+  return total?mix(h,elevation/total,w):h
+}
+
+export function grade(x,z){
+  // Resample the regional elevation field. Keep the building courts level.
+  const u=(x+270)/30,v=(z+300)/30,i=Math.floor(u),j=Math.floor(v)
+  const row=k=>mix(relief[k][i],relief[k][i+1],u-i)
+  let h=mix(row(j),row(j+1),v-j)-71
+  function pad(cx,cz,a,w,d,y,margin=14){
+    const dx=x-cx,dz=z-cz
+    const edge=max(abs(dx*cos(a)+dz*sin(a))-w,abs(dz*cos(a)-dx*sin(a))-d)
+    h=mix(y,h,smooth(0,margin,edge))
+  }
+  pad(15,5,0,48,60,15,24)
+  pad(14,60,0,45,17,15,13)
+  pad(-49,-20,0,19,31,15,15)
+  pad(-66,60,0,20,32,15,14)
+  pad(24,101,0,34,10,19.4,15)
+  pad(79,11,0,16,40,15,14)
+  pad(122,48,-.17,16,16,14.5,16)
+  pad(87,81,0,5,5,15,14)
+  pad(113,163,-.08,65,42,10.8,17)
+  pad(-33,-177,-.09,17,21,-4.7,10)
+  pad(-99,-213,0,33,10,-9,11)
+  pad(-142,51,0,29,32,-11,18)
+  pad(-153,-56,.31,25,12,-1,12)
+  pad(-42,-80,.65,5,5,11,9)
+  const [cx,cz,angle]=courtPose
+  pad(cx,cz,angle,38,24,1.85,12)
+  const depth=(z-cz)*cos(angle)-(x-cx)*sin(angle)
+  const span=(z-cz)*sin(angle)+(x-cx)*cos(angle)
+  const radius=hypot(span,40-depth)
+  if(abs(span)<46&&depth<3){
+    const bank=smooth(55,64,radius)*(1-smooth(64,73,radius))*(1-smooth(37,46,abs(span)))
+    h=mix(h,5.6,bank)
+  }
+  const graded=roadElevation(x,z,h)
+  // Preserve the flat edges of the track and stage against the retaining slopes.
+  const ex=x-113,ez=z-163
+  const field=max(abs(ex*cos(-.08)+ez*sin(-.08))-62.6,abs(ez*cos(-.08)-ex*sin(-.08))-40.15)
+  if(field<2.9)return mix(10.8,graded,smooth(.5,2.9,field))
+  if(radius<64&&depth<20)return mix(min(graded,h+.06),graded,smooth(0,4,max(abs(span)-34,depth-14,radius-57)))
+  return graded
+}
+export function inside(x,z,pts){
+  let b=false
+  for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+    const [a,c]=pts[i],[d,e]=pts[j]
+    if((c>z)!=(e>z)&&x<(d-a)*(z-c)/(e-c)+a)b=!b
+  }
+  return b
+}
+export function exclude(pts,r,loop=false){
+  const xx=pts.map(p=>p[0]),zz=pts.map(p=>p[1])
+  const segs=pts.slice(loop?0:1).map(([a,b],i)=>{
+    const [x,z]=pts[(i+pts.length-(loop?1:0))%pts.length],dx=a-x,dz=b-z
+    return [x,z,dx,dz,dx*dx+dz*dz||1]
+  })
+  exclusions.push([min(...xx)-r,max(...xx)+r,min(...zz)-r,max(...zz)+r,loop?pts:null,segs,r*r])
+}
+export function allowed(x,z){
+  for(const [l,r,f,b,poly,segs,r2] of exclusions){
+    if(x<l||x>r||z<f||z>b)continue
+    if(poly&&inside(x,z,poly))return false
+    for(const [a,c,dx,dz,k] of segs){
+      const t=clamp(((x-a)*dx+(z-c)*dz)/k)
+      if((x-a-dx*t)**2+(z-c-dz*t)**2<r2)return false
+    }
+  }
+  return true
+}
+function road(pts,width,service){
+  exclude(pts,width*.5+1.4)
+  const layer=(w,y,c)=>{
+    for(let i=1;i<pts.length;i++){
+      const [x,z]=pts[i-1],[a,b]=pts[i],dx=a-x,dz=b-z,L=hypot(dx,dz)
+      if(!L)continue
+      const n=Math.ceil(L/1.5)
+      for(let k=0;k<n;k++){
+        const p=(t,s)=>{
+          const u=x+dx*t-dz*s*w*.5/L,v=z+dz*t+dx*s*w*.5/L
+          return P(u,grade(u,v)+y,v)
+        }
+        for(let j=0;j<4;j++)
+          quad(p(k/n,j*.5-1),p(k/n,j*.5-.5),p((k+1)/n,j*.5-.5),p((k+1)/n,j*.5-1),c,'ground')
+      }
+    }
+    for(const [x,z] of pts.slice(1,-1)){
+      const p=t=>{const a=x+w*.5*cos(t),b=z+w*.5*sin(t);return P(a,grade(a,b)+y,b)}
+      for(let j=0;j<16;j++)tri(P(x,grade(x,z)+y,z),p((j+1)*tau/16),p(j*tau/16),c,'ground')
+    }
+  }
+  layer(width+1.6,.185,0xd9cbb5)
+  layer(width,.251,service?0x797777:0xc0a991)
+  if(!service)return
+  for(let i=1;i<pts.length;i++){
+    const [x,z]=pts[i-1],[a,b]=pts[i],L=hypot(a-x,b-z),ang=Math.atan2(b-z,a-x)
+    for(let t=2;t<L-2;t+=4){
+      let u=x+(a-x)*t/L,v=z+(b-z)*t/L
+      if(abs(grade(u+1,v+1)-grade(u-1,v-1))<.04)
+        local(u,grade(u,v)+.273,v,ang,()=>box(0,0,0,1.9,.015,.095,0xffe5a3,'ground'))
+    }
+    for(let t=9;t<L-3;t+=19){
+      const u=x+cos(ang)*t-sin(ang)*4.2,v=z+sin(ang)*t+cos(ang)*4.2
+      lamp(u,v)
+    }
+  }
+}
+export function lamp(x,z,h=4.2){
+  const y=grade(x,z)
+  cyl(x,y,z,.19,.68,0x353f42,8,.13)
+  cyl(x,y+.62,z,.085,h-.62,0x333a3a,8,.055)
+  cyl(x,y+h-.16,z,.14,.15,0x403b37,8,.27)
+  cyl(x,y+h,z,.195,.46,0xffebbc,8,.26,'lamp')
+  cyl(x,y+h+.46,z,.34,.17,0x3d4240,8,.055)
+  glow(x,y+h+.22,z,3.5,0xffb451);glow(x,y+.29,z,8,0xffae53,1)
+}
+export function land(){
+  group('남산 자락')
+  const size=2
+  function corner(x,z){
+    const u=x===-260||x===360?x:x+rand(-.25,.25),v=z===-272||z===268?z:z+rand(-.25,.25)
+    return [u,grade(u,v),v]
+  }
+  const grid=[]
+  for(let x=-260;x<=360;x+=size){
+    let row=[]
+    for(let z=-272;z<=268;z+=size)row.push(corner(x,z))
+    grid.push(row)
+  }
+  for(let i=1;i<grid.length;i++)for(let j=1;j<grid[i].length;j++){
+    const a=grid[i-1][j-1],b=grid[i-1][j],c=grid[i][j],d=grid[i][j-1]
+    const [x,,z]=a
+    const g=color(0x9d9f55).clone().lerp(color(0x626c38),clamp(.5+sin(.08*x)*.23+sin(.09*z)*.3))
+    tri(a,b,c,tone(g,rand(.91,1.07)),'ground');tri(a,c,d,tone(g,rand(.91,1.07)),'ground')
+  }
+  for(const edge of [grid[0],grid.at(-1),grid.map(q=>q[0]),grid.map(q=>q.at(-1))]){
+    for(let i=1;i<edge.length;i++){
+      const [x,y,z]=edge[i],[a,b,c]=edge[i-1]
+      quad(P(x,y,z),P(a,b,c),P(a,-38,c),P(x,-38,z),0xa07752)
+    }
+  }
+  box(50,-40,-2,620,3,540,0xc89e69);box(50,-47,-2,620.2,7,540.2,0x44362f)
+  group('캠퍼스 도로')
+  for(const [, ,pts] of buildings){exclude(pts,2.8,true);shadows.push([pts,6])}
+  for(const [type,pts] of streets){
+    if(type==='steps'&&pts[0][0]===-113.6)continue
+    if(type==='footway'&&pts[0][0]===-36.8){road(pts.slice(0,2),2,false);continue}
+    if(type==='steps')stairway(pts,3.65)
+    else road(pts,type==='service'?6:2,type==='service')
+  }
+  engineeringStairs()
+  group('계단과 보행로')
+  stairway([[-49,-104],[-64,-108],[-69,-106]],4.4)
+  stairway([[-33,75],[-28,84],[-22,88]],4.5)
+  stairway([[15,83],[15,89.7]],5.4)
+  stairway([[-37,23],[-60,22],[-85,21],[-110,20]],4.9)
+  exclude([[-55,-88],[-40,-91],[-31,-70],[-48,-67]],1,true)
+  local(-44,11.1,-81,.68,()=>{
+    box(0,-1.8,0,10,1.9,11,0xbdb5a0)
+    cyl(0,.1,0,1.6,.13,0x807a6e)
+    cyl(0,.23,0,1.02,3.6,0x968c77,7,.76)
+    for(const s of [-1,1])box(4.3*s,.1,0,.75,.5,8.5,0xaca59b)
+  })
+  exclude([[-28,-52],[60,-52],[60,78],[-28,78]],1,true)
+  exclude([[103,22],[144,22],[144,77],[103,77]],1,true)
+  exclude([[-45,23],[-31,23],[-31,98],[-45,98]],1,true)
+  road([[124,62],[126,74],[125,95]],3.7,false)
+  road([[102,74],[126,74],[154,75]],2.6,false)
+  sports()
+}
+function sports(){
+  group('대운동장')
+  exclude([[47,125],[175,115],[181,201],[48,211]],2,true)
+  local(113,11.1,163,-.08,()=>{
+    box(0,-13,0,125,13,80,0xbeb6a5)
+    box(0,0,0,124,.1,79,0xb77852)
+    for(let i=0;i<16;i++)box(-52.5+7*i,.1,0,7,.06,69,i%2?0x699348:0x5d8d46)
+    const line=(x,z,w,d)=>box(x,.162,z,w,.025,d,0xfff4d9)
+    line(0,0,.18,65);ring(0,.19,0,9,.19,0xfff4d9)
+    for(const s of [-1,1]){
+      line(52*s,0,.18,65);line(0,32.5*s,104,.18)
+      for(const [w,d] of [[16,40],[5,18]]){
+        line(s*(52-w),0,.18,d)
+        for(const k of [-1,1])line(s*(52-w*.5),k*d/2,w,.18)
+      }
+      for(const k of [-1,1]){
+        cyl(52*s,.17,k*3.7,.09,2.5,0xffffff,6)
+        cyl(58*s,0,k*35,.28,18,0x999894,8,.13)
+        box(58*s,17,k*35,4,2,.55,0x414746)
+        box(58*s,17.2,k*34.65,3.6,1.6,.2,0xfff7ce,'lamp')
+      }
+      box(52*s,2.63,0,.2,.16,7.5,0xffffff)
+      box(54*s,2.63,0,.11,.11,7.5,0xffffff)
+      for(const k of [-1,1]){
+        box(53*s,2.63,k*3.7,2,.12,.12,0xffffff)
+        box(54*s,.17,k*3.7,.1,2.5,.1,0xffffff)
+      }
+      for(let i=0;i<=24;i++)box(54*s,.17,-3.6+.3*i,.025,2.48,.025,0xc7c7b8)
+      for(let i=0;i<9;i++)box(54*s,.19+i*.3,0,.025,.026,7.3,0xc7c7b8)
+    }
+    for(let i=0;i<7;i++)box(0,0,35+i*.7,90,.5+i*.45,.7,i%2?0x9ca2a3:0xc2c5bf)
+  })
+  group('만해광장')
+  manhae(exclude)
+}
+function stairway(pts,width=3.65){
+  exclude(pts,width/2+1)
+  const iron=0x515d56
+  for(let j=1;j<pts.length;j++){
+    const [x,z]=pts[j-1],[a,b]=pts[j],L=hypot(a-x,b-z)
+    const count=Math.max(1,Math.round(L/.36))
+    local(x,0,z,Math.atan2(b-z,a-x),()=>{
+      const y=t=>grade(x+(a-x)*t,z+(b-z)*t)
+      for(let i=0;i<count;i++){
+        const t=(i+.5)/count,w=L/count
+        const h=max(y(i/count),y((i+1)/count))+.31
+        box(t*L,h-.9,0,w+.005,.9,width,i%3===0?0xcabbab:0xd8cbb9)
+        box(t*L-w*.43,h,0,.048,.009,width-.06,0xaca18e)
+        for(const s of [-1,1])box(t*L,h-.77,s*width*.5,w+.012,.91,.19,0xa29889)
+      }
+      const n=Math.ceil(L/1.45)
+      for(let i=0;i<=n;i++)for(const s of [-1,1]){
+        const p=t=>[t*L,y(t)+1.26,s*(width/2-.055)]
+        const [u,h,v]=p(i/n)
+        cyl(u,h-1,v,.044,1,iron,7)
+        if(i<n)tube(p(i/n),p((i+1)/n),.054,iron,7)
+      }
+    })
+  }
+}

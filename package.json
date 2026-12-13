@@ -1,0 +1,14 @@
+{
+  "name": "dongguk-diorama",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "model": "node export.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.0",
+    "three": "^0.183.2"
+  }
+}

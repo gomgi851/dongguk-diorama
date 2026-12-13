@@ -1,0 +1,8 @@
+node_modules/
+.work/
+.playwright-cli/
+output/
+dist/*.glb
+.DS_Store
+.env
+.env.*
