@@ -14,12 +14,16 @@ const blades={kind:'blades',wall:0xa9aeae,trim:0xb9bdbb,glass:0x34444a,frame:0x8
 const green={kind:'curtain',glass:0x3e8c7d,spandrel:0xd3c3a6,frame:0xd8d6ce}
 export const massing={
   // The long six-storey slab (원흥관 1), a lower wing stepping down the slope to the
-  // north-west, a link block with a planted roof deck, and the lower 원흥관 2 to the south-east.
+  // north-west, a link block with a planted roof deck, and 원흥관 2 to the south-east. At the
+  // east front, as the roadview shows, the block over the lobby stands as tall as 원흥관 2
+  // and the one north of it a storey lower, its roof a terrace (see wonheung.js).
   '원흥관':[
     [3,{},wonheungWest],
     [6,{},wonheungEast,W(-119)],
-    [4,{roof:'garden'},wonheungEast,E(-119),N(-37.5)],
-    [5,{},wonheungEast,E(-119),S(-37.5)],
+    [4,{roof:'garden'},wonheungEast,E(-119),W(-108),N(-37.5)],
+    [6,{},E(-108),S(-47.5),N(-37.5)],
+    [5,{},E(-108),N(-47.5)],
+    [6,{},wonheungEast,E(-119),S(-37.5)],
   ],
   // An L of nine storeys round a planted roof court, with a low podium of solar panels
   // facing the 108 stairs.
@@ -54,13 +58,13 @@ export const massing={
     [6,{style:green},E(-92),W(-85)],
     [5,{roof:'lantern'},E(-85),W(-61)],
   ],
-  // The 사회과학관 slab on the uphill side, a low link, and 경영관 with its solar roof.
+  // Five glazed storeys throughout, as the school lists and the roadview shows: the north
+  // arm, the 사회과학관 block whose west front faces the plaza, and 경영관 round the car
+  // court. Every roof is planted, as the skyview shows.
   '사회과학관.경영관':[
-    [7,{},W(248.5),N(7)],
-    [3,{},E(248.5),N(7)],
-    [3,{},S(7),N(34)],
-    [6,{roof:'solar'},S(34),E(262)],
-    [3,{},S(34),W(262)],
+    [5,{roof:'garden'},N(7)],
+    [5,{roof:'garden'},S(7),N(34)],
+    [5,{roof:'garden'},S(34)],
   ],
   // The library's main door is recessed under a stone beam at the north-east corner: the
   // court is open, its back wall glazed.
@@ -82,6 +86,12 @@ export const massing={
   // The school lists five storeys for 반야관 and two for 계산관A.
   '반야관':[[5,{}]],
   '계산관A':[[2,{}]],
+  // 문화관's stone drum at the north end, the 이해랑예술극장 inside it, rises a storey above
+  // the block behind, as the school's photo shows.
+  '문화관':[
+    [4,{},S(-93.6)],
+    [5,{},N(-93.6)],
+  ],
   // A curved block whose roof is planted.
   '정보문화관(P)':[[4,{roof:'garden'}]],
   // The west wing on Paljeongdo sits a storey under the east wing.

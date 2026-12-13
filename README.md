@@ -23,7 +23,7 @@ Node.js와 npm 환경에서 `npm ci` 후 실행합니다.
 - `npm run dev`는 http://127.0.0.1:4181 에서 개발용 뷰어를 실행합니다. 새로고침하면 코드 변경 사항이 반영됩니다.
 - `npm run build`는 HTML 뷰어를 생성합니다.
 - `npm run model`은 GLB를 생성합니다. 내보낸 파일을 다시 로드해 삼각형 수가 같은지 검사합니다. 반복 수목은 같은 지오메트리를 공유합니다.
-- 지형과 도로, 주차장, 교문은 `src/land.js`, 명진관과 일반 건물, 출입구, 정각교는 `src/architecture.js`, 건물 안의 높은 동과 낮은 동은 `src/massing.js`, 건물별 외장(벽 재료와 색, 창 형식, 현관)은 `src/facades.js`, 정각원과 종각은 `src/temple.js`, 팔정도와 연등은 `src/plaza.js`, 코끼리상과 부처님상은 `src/monuments.js`, 만해광장은 `src/manhae.js`, 대운동장은 `src/stadium.js`, 신공학관 광장과 도서관 길은 `src/alley.js`, 상록원은 `src/sangnok.js`, 학생회관의 탑 머리와 옥상 간판은 `src/union.js`, 건물 이름 간판의 한글 글자는 `src/hangul.js`, 수목은 `src/forest.js`, 점등 시각은 `src/light.js`에서 조정합니다.
+- 지형과 도로, 주차장, 교문은 `src/land.js`, 명진관과 일반 건물, 출입구, 정각교는 `src/architecture.js`, 건물 안의 높은 동과 낮은 동은 `src/massing.js`, 건물별 외장(벽 재료와 색, 창 형식, 현관)은 `src/facades.js`, 정각원과 종각은 `src/temple.js`, 팔정도와 연등은 `src/plaza.js`, 코끼리상과 부처님상은 `src/monuments.js`, 만해광장은 `src/manhae.js`, 대운동장은 `src/stadium.js`, 신공학관 광장과 도서관 길은 `src/alley.js`, 원흥관 동쪽 앞마당과 로비는 `src/wonheung.js`, 명진관 뒤뜰 쉼터는 `src/garden.js`, 상록원은 `src/sangnok.js`, 학생회관의 탑 머리와 옥상 간판은 `src/union.js`, 건물 이름 간판의 한글 글자는 `src/hangul.js`, 수목은 `src/forest.js`, 점등 시각은 `src/light.js`에서 조정합니다.
 
 ## 자료와 해석
 

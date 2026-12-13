@@ -8,6 +8,7 @@ import {grade,inside} from './land.js'
 // north side to 팔정도, nearly level, broken by three short flights. A waterfall garden and
 // a long stair face the end of the service road below.
 export const plazaLevel=-10.6+5*4.14
+const mix=(a,b,t)=>a+(b-a)*t
 const Y=plazaLevel
 // The solid terrace, south of the lane, and the deck over the lane.
 const terrace=[[-110.3,17.4],[-86.4,17],[-84.4,23.2],[-88.3,27.5],[-104,29.7],[-110.4,30.3]]
@@ -20,6 +21,29 @@ const walk=[[-37,23.2,15],[-57.5,22.6,14.5],[-60.22,22.5,14.5-9*rise],[-70,22.2,
 const flightAt=new Set([2,4,6])
 // The stair from the road up to the walk, rising east along a retaining wall.
 const stairFoot=[-79.5,16.6,6.45],stairHead=[-63.9,16.6,walk[2][2]]
+// The library's north wall, and the walk's centre line beside it. Between the three
+// flights the walk is paved right across to that wall, as the roadview shows, so the
+// steps run the full width instead of a ramp of perimeter paving beside them.
+const libFace=x=>28.3+(x+88)*2.8/40.9
+const walkZ=x=>mix(22.6,21.6,clamp((-57.5-x)/28))
+const toWall=x=>x<-57.4&&x>-80.8?libFace(x)-walkZ(x)+.6:2.2
+// The ground under each flight is kept below its treads, so the bank beside a stair
+// cannot reach across it between the points of the terrain mesh.
+const beds=[...flightAt].map(i=>{
+  const [x0,z0,y0]=walk[i-1],[x1,z1,y1]=walk[i]
+  return [x0,z0,y0,x1,z1,y1,3.6,toWall((x0+x1)/2)+1,.4]
+}).concat([[stairFoot[0],stairFoot[1],stairFoot[2],stairHead[0],stairHead[1],stairHead[2],2.6,1.4,.65]])
+function underFlight(x,z){
+  let low=Infinity
+  for(const [x0,z0,y0,x1,z1,y1,north,south,drop] of beds){
+    const dx=x1-x0,dz=z1-z0,L2=dx*dx+dz*dz,t=((x-x0)*dx+(z-z0)*dz)/L2
+    if(t<-.06||t>1.06)continue
+    const o=z-(z0+dz*t)
+    if(o<-north||o>south)continue
+    low=min(low,y0+(y1-y0)*clamp(t)-drop)
+  }
+  return low
+}
 export const alleyCorridors=[
   [walk.map(p=>[p[0],p[1]]),walk.map(p=>p[2])],
   [[[stairFoot[0],stairFoot[1]],[stairHead[0],stairHead[1]]],[stairFoot[2],stairHead[2]]],
@@ -46,9 +70,8 @@ export function alleyGround(x,z,h){
     const wz=mix(22.6,21.6,clamp((-57.5-x)/28)),u=z-wz
     if(u>2&&u<11)h=mix(walkY(x),h,smooth(8.6,11,u))
   }
-  return h
+  return min(h,underFlight(x,z))
 }
-const mix=(a,b,t)=>a+(b-a)*t
 function walkY(x){
   for(let i=1;i<walk.length;i++){
     const [a,,ya]=walk[i-1],[b,,yb]=walk[i]
@@ -75,17 +98,23 @@ function balustrade(pts,y,skip){
     })
   }
 }
-// A flight of n risers from (x0,z0) at y0 to (x1,z1), w wide, built solid down to the ground.
-function flight(x0,z0,y0,x1,z1,y1,w,cheeks=true){
+// A flight of n risers from (x0,z0) at y0 to (x1,z1), w wide and centred off its line by
+// off, built solid down to the ground, with granite cheeks on the sides given that rise
+// to the bank beside them.
+function flight(x0,z0,y0,x1,z1,y1,w,cheeks=[-1,1],off=0){
   const L=hypot(x1-x0,z1-z0),n=Math.round(abs(y1-y0)/.165),r=(y1-y0)/n,t=L/n
-  local(x0,0,z0,Math.atan2(z1-z0,x1-x0),()=>{
+  const ang=Math.atan2(z1-z0,x1-x0)
+  local(x0,0,z0,ang,()=>{
     for(let i=0;i<n;i++){
       const y=y0+r*(i+(r>0?1:0)),u=t*(i+.5)
       const [gx,gz]=[x0+(x1-x0)*u/L,z0+(z1-z0)*u/L]
       const foot=min(grade(gx,gz),y)-.8
-      box(u,foot,0,t+.004,y-foot,w,i%2?0xd3cbbd:0xcbc2b2)
-      box(u-t*.42*Math.sign(r),y,0,.05,.012,w-.04,0x9c9283)
-      if(cheeks)for(const s of [-1,1])box(u,foot,s*(w/2+.15),t+.01,y+.32-foot,.3,granite)
+      box(u,foot,off,t+.004,y-foot,w,i%2?0xd3cbbd:0xcbc2b2)
+      box(u-t*.42*Math.sign(r),y,off,.05,.012,w-.04,0x9c9283)
+      for(const s of cheeks){
+        const o=off+s*(w/2+.15),bank=grade(gx-sin(ang)*o,gz+cos(ang)*o)
+        box(u,foot,o,t+.01,max(y+.32,bank+.1)-foot,.3,granite)
+      }
     }
   })
 }
@@ -172,13 +201,18 @@ export function alley(exclude){
   for(let i=1;i<walk.length;i++){
     const [x0,z0,y0]=walk[i-1],[x1,z1,y1]=walk[i]
     exclude([[x0,z0],[x1,z1]],3)
-    if(flightAt.has(i)){flight(x0,z0,y0,x1,z1,y1,4.4);continue}
+    if(flightAt.has(i)){
+      const south=toWall((x0+x1)/2)
+      flight(x0,z0,y0,x1,z1,y1,2.2+south,south>2.2?[1]:[-1,1],(2.2-south)/2)
+      continue
+    }
     const L=hypot(x1-x0,z1-z0),n=max(1,Math.ceil(L/2))
     local(x0,0,z0,Math.atan2(z1-z0,x1-x0),()=>{
       for(let k=0;k<n;k++){
         const u0=k*L/n,u1=(k+1)*L/n,ya=mix(y0,y1,u0/L)+.05,yb=mix(y0,y1,u1/L)+.05
-        quad(P(u0,ya,-2.2),P(u1,yb,-2.2),P(u1,yb,2.2),P(u0,ya,2.2),tone(0xd0c7b7,rand(.96,1.04)),'ground')
-        for(const s of [-1,1]){
+        const sa=toWall(mix(x0,x1,u0/L)),sb=toWall(mix(x0,x1,u1/L))
+        quad(P(u0,ya,-sa),P(u1,yb,-sb),P(u1,yb,2.2),P(u0,ya,2.2),tone(0xd0c7b7,rand(.96,1.04)),'ground')
+        for(const s of sa>2.2?[1]:[-1,1]){
           const um=(u0+u1)/2,[gx,gz]=[x0+(x1-x0)*um/L-(z1-z0)/L*s*2.4,z0+(z1-z0)*um/L+(x1-x0)/L*s*2.4]
           const foot=min(grade(gx,gz),ya)-.5
           box(um,foot,s*2.35,u1-u0+.01,(ya+yb)/2+.12-foot,.3,granite)
@@ -200,11 +234,12 @@ export function alley(exclude){
   exclude([[fx,fz],[hx,fz]],2.4)
   let x=fx,y=fy
   for(let k=0;k<count;k++){
-    flight(x,fz,y,x+run,fz,y+8*step,2.4,false)
+    flight(x,fz,y,x+run,fz,y+8*step,2.4,[-1])
     x+=run;y+=8*step
     if(k<count-1){
       const g=min(grade(x+land/2,fz),y)-.8
       box(x+land/2,g,fz,land,y-g,2.4,0xcbc2b2)
+      box(x+land/2,g,fz-1.35,land+.01,max(y+.32,grade(x+land/2,fz-1.35)+.1)-g,.3,granite)
       x+=land
     }
   }

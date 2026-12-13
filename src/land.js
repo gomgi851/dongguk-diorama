@@ -5,6 +5,8 @@ import {relief} from './relief.js'
 import {manhae,courtPose} from './manhae.js'
 import {stadium,fieldGround,nearField} from './stadium.js'
 import {alley,alleyGround,alleyCorridors} from './alley.js'
+import {wonheungFront,wonheungGround} from './wonheung.js'
+import {restGarden} from './garden.js'
 export const shadows=[], exclusions=[]
 const mix=(a,b,v)=>a+(b-a)*v
 // Tie each junction to a common height. These are local design elevations,
@@ -140,7 +142,7 @@ export function grade(x,z){
     const bank=smooth(55,64,radius)*(1-smooth(64,73,radius))*(1-smooth(37,46,abs(span)))
     h=mix(h,5.6,bank)
   }
-  const graded=alleyGround(x,z,roadElevation(x,z,h))
+  const graded=wonheungGround(x,z,alleyGround(x,z,roadElevation(x,z,h)))
   // The sports ground keeps its level platform, and the ground under its stands steps up with them.
   const ground=fieldGround(x,z,graded)
   if(ground!==undefined)return ground
@@ -331,7 +333,7 @@ function zebra({x,z,ang}){
   for(let o=-2.48;o<2.6;o+=.9)patch(f,-1.5,1.5,o,o+.46,.262,0xf1eee4)
   for(const s of [-1,1])patch(f,s*1.75-.1,s*1.75+.1,-2.9,2.9,.262,0xf1eee4)
 }
-function car(x,z,ang){
+export function car(x,z,ang){
   const body=pick([0xf2f2ee,0xf2f2ee,0xe9e8e2,0xc9ccce,0xa6aaae,0x5a5f65,0x2b2e33,0x1f2b3f,0x8b2420,0x6f7d72])
   local(x,grade(x,z)+.21,z,ang,()=>{
     box(0,.3,0,4.45,.6,1.78,body)
@@ -589,6 +591,8 @@ export function land(){
   stairway([[-33,75],[-28,84],[-22,88]],4.5)
   stairway([[15,83],[15,89.7]],5.4)
   alley(exclude)
+  wonheungFront(exclude)
+  restGarden(exclude)
   group('계단과 보행로')
   exclude([[-55,-88],[-40,-91],[-31,-70],[-48,-67]],1,true)
   local(-44,11.1,-81,.68,()=>{
@@ -615,6 +619,8 @@ function aprons(){
     for(let i=0;i<pts.length;i++){
       const [x,z]=pts[i],[a,b]=pts[(i+1)%pts.length],L=hypot(a-x,b-z)
       if(L<1)continue
+      // The library's north wall between the flights is met by the walk's own paving.
+      if(name==='중앙도서관'&&(z+b)/2<32&&(x+a)/2<-56)continue
       const ang=Math.atan2(b-z,a-x)+(area<0?PI:0),nx=sin(ang),nz=-cos(ang)
       const dx=(a-x)/L,dz=(b-z)/L,n=Math.ceil(L/1.6),wide=3.2
       for(let k=0;k<n;k++){

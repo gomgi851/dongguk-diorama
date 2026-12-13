@@ -12,7 +12,9 @@ const walks=streets.concat(paths).map(([,pts])=>pts)
 const bridgeFloors={'혜화관':3}
 const levels=new Map()
 // Entrances that OpenStreetMap does not carry: the library's recessed main door.
-const extraDoors={'중앙도서관':[[-54,37]]}
+// 사회과학관's main door faces the plaza on its west front, as the roadview shows.
+// 문화관's theatre door is in the drum at its north end, under the 이해랑예술극장 sign.
+const extraDoors={'중앙도서관':[[-54,37]],'사회과학관.경영관':[[230.44,18]],'문화관':[[274,-109.5,'이해랑예술극장']]}
 function pathDistance(x,z){
   let best=Infinity
   for(const pts of walks)for(let i=1;i<pts.length;i++){
@@ -246,13 +248,14 @@ function campusBlock(name,n,pts){
   const X=pts.map(p=>p[0]),Z=pts.map(p=>p[1]),cx=(max(...X)+min(...X))/2,cz=(max(...Z)+min(...Z))/2
   const low=min(...pts.map(p=>grade(...p))),high=max(...pts.map(p=>grade(...p)))
   const isMain=name==='본관',law=name==='법학관'||name==='만해관',lib=name==='중앙도서관'
-  const glass=isMain||law||lib||name==='다향관'||name==='신공학관'
+  const social=name==='사회과학관.경영관'
+  const glass=isMain||law||lib||social||name==='다향관'||name==='신공학관'
   if(law||lib||name==='과학관')n=4
   if(isMain)n=5
   if(name.startsWith('카페'))n=1
   const floor=isMain?4.16:name==='체육관'?5.7:glass?4.14:3.63
   const hillside=high-low>5
-  const y0=(isMain?6.94:lib||law?15.25:name==='신공학관'?-10.6:hillside?.26*high+.74*low:high+.2)
+  const y0=(isMain?6.94:lib||law?15.25:name==='신공학관'?-10.6:social?-4.4:hillside?.26*high+.74*low:high+.2)
   const blocks=parts(name,n,pts).map(b=>({...b,top:y0+b.n*floor}))
   const top=max(...blocks.map(b=>b.top))
   const blockAt=(x,z)=>blocks.find(b=>inside(x,z,b.pts))
@@ -268,7 +271,7 @@ function campusBlock(name,n,pts){
     const [x,z]=pts[i],[a,b]=pts[(i+1)%pts.length],ang=Math.atan2(b-z,a-x)+(area<0?PI:0)
     for(const [u,bridgeFloor] of list)doors.push({x:(x+a)/2+u*cos(ang),z:(z+b)/2+u*sin(ang),bridgeFloor})
   }
-  for(const [x,z] of extraDoors[name]||[])doors.push({x,z})
+  for(const [x,z,plate] of extraDoors[name]||[])doors.push({x,z,plate})
   const entries=[]
   let named=false
   for(const block of blocks){
@@ -307,7 +310,8 @@ function campusBlock(name,n,pts){
           d.used=true
           const du=clamp(u,-room,room)
           doorway(du,floor,n,ground,st,d.bridgeFloor)
-          if(d.bridgeFloor===undefined&&!named&&!lib){named=true;nameplate(name,du,floor,n,ground,st)}
+          // A door that carries its own sign (문화관's theatre) is lettered whatever else is.
+          if(d.bridgeFloor===undefined&&(d.plate||!named)&&!lib){if(!d.plate)named=true;nameplate(d.plate||name,du,floor,n,ground,st)}
           if(d.bridgeFloor===undefined)entries.push({x:mx+du*cos(ang),z:mz+du*sin(ang),nx:sin(ang),nz:-cos(ang)})
         }
       })
