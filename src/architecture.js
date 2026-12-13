@@ -2,7 +2,7 @@ import {buildings,entrances,streets,paths,bridges} from './footprints.js'
 import {grade,inside,exclude,walkway} from './land.js'
 import {parts} from './massing.js'
 import {styleOf,facade} from './facades.js'
-import {group,local,box,tri,quad,P,slab,cyl,tube,orb,tone,pick,rand,sin,cos,abs,min,max,hypot,clamp,PI,glow} from './mesh.js'
+import {group,local,box,tri,quad,P,slab,cyl,tube,orb,tone,pick,rand,sin,cos,abs,min,max,hypot,clamp,PI,tau,glow} from './mesh.js'
 const cream=0xf0e7d4,slate=0x46505a,sill=0xd3cbbc,stone=0xb7a18d
 const walks=streets.concat(paths).map(([,pts])=>pts)
 // The bridge reaches Hyehwa Hall on its fourth floor, as the campus map describes.
@@ -266,15 +266,12 @@ function campusBlock(name,n,pts){
       local(mx,y0,mz,ang,()=>{
         box(0,n*floor-.15,0,L+.15,.7,.49,st.trim)
         box(0,n*floor+.55,0,L+.18,.09,.58,slate)
-        if(!nb)box(0,low-y0-1,0,L,.91+y0-low,.29,0x9e9482)
+        // Where the ground falls away below the main floor, the storeys under it are
+        // dressed as the rest of the face; the plinth only fills what is left at the foot.
+        const faceGround=grade(mx,mz),below=!nb&&L>=2.2?Math.floor(max(0,y0-faceGround-.6)/floor):0
+        if(!nb)box(0,low-y0-1,0,L,.91+y0-low-below*floor,.29,0x9e9482)
         if(L<2.2)return
-        const faceGround=grade(mx,mz)
-        if(!nb&&y0-faceGround>3.3){
-          for(let j=1;j<=(y0-faceGround)/3.3;j++){
-            for(let k=1.5;k<L-1;k+=3.5)box(k-L/2,-j*3.3+.56,-.17,2.25,1.77,.12,0x405260)
-            box(0,-j*3.3,-.08,L,.18,.36,sill)
-          }
-        }
+        if(below)local(0,-below*floor,0,0,()=>facade({...face,top:undefined,base:undefined},L,0,below,floor))
         facade(face,L,nb,n,floor)
         if(!nb&&st.canopy&&L>10){
           box(0,floor-.42,-st.canopy/2,L,.42,st.canopy,st.trim)
@@ -354,15 +351,21 @@ function campusBlock(name,n,pts){
     }
   }
   if(lib)libraryPortal(y0,top,floor)
-  // 상록원's two round stair towers, with slit windows climbing round them.
-  if(name==='상록원 학생식당')for(const [x,z] of [[-12.6,121.4],[-10.8,154.1]]){
-    const h=top+2.6-low+1,r=3
-    cyl(x,low-1,z,r,h,style.wall,28)
-    cyl(x,low-1+h,z,r+.3,.4,style.trim,28)
-    cyl(x,low-1+h+.4,z,r-.4,.05,0x9e9a92,28)
-    for(let k=0;k*.4<h-3;k++){
-      const t=k*.55,y=low+.8+k*.4
-      local(x+cos(t)*r,y,z+sin(t)*r,t+PI/2,()=>box(0,0,-.02,1.15,.5,.12,tone(style.glass,rand(.8,1.2)),rand()<.5?'windows':'solid'))
+  // 상록원's two open spiral stairs in bare concrete: a round core with a ramp and its
+  // solid parapet winding up round it, on slender columns.
+  if(name==='상록원 학생식당')for(const [x,z,turn] of [[-12.8,121.2,0],[-11,154.3,1]]){
+    const h=top+1.2-low,concrete=0xbdb8ae,R=2.45
+    cyl(x,low-1,z,.95,h+1.4,concrete,16)
+    cyl(x,low-1+h+1.4,z,1.25,.3,0xa9a49b,16)
+    for(let k=0;k<6;k++){const t=k/6*tau;cyl(x+cos(t)*(R+.75),low-1,z+sin(t)*(R+.75),.13,h+1,0xc7c2b8,8)}
+    const step=.28,rise=floor*step/tau
+    for(let k=0,y=low+.2;y<low+h;k++,y+=rise){
+      const t=k*step+turn*PI
+      local(x+cos(t)*R,y,z+sin(t)*R,t+PI/2,()=>{
+        box(0,0,0,R*step+.06,.24,1.9,concrete)
+        box(0,.24,-.89,R*step+.12,.95,.14,tone(concrete,1.04))
+        box(0,1.19,-.89,R*step+.12,.07,.2,0xcfcac0)
+      })
     }
   }
   // Keep trees off each entrance and pave a walk to the nearest mapped path or road.

@@ -3,6 +3,7 @@ import {group,local,box,quad,tri,P,tube,slab,cyl,ring,tone,color,rand,pick,cos,s
 
 import {relief} from './relief.js'
 import {manhae,courtPose} from './manhae.js'
+import {stadium,fieldGround,nearField} from './stadium.js'
 export const shadows=[], exclusions=[]
 const mix=(a,b,v)=>a+(b-a)*v
 // Tie each junction to a common height. These are local design elevations,
@@ -120,7 +121,7 @@ export function grade(x,z){
   pad(79,11,0,16,40,15,14)
   pad(122,48,-.17,16,16,14.5,16)
   pad(87,81,0,5,5,15,14)
-  pad(113,163,-.08,65,42,10.8,17)
+  pad(114,159,-.02,40,30,10.8,10)
   pad(-33,-177,-.09,17,21,-4.7,10)
   pad(-99,-213,0,33,10,-9,11)
   pad(-142,51,0,29,32,-11,18)
@@ -136,10 +137,9 @@ export function grade(x,z){
     h=mix(h,5.6,bank)
   }
   const graded=roadElevation(x,z,h)
-  // Preserve the flat edges of the track and stage against the retaining slopes.
-  const ex=x-113,ez=z-163
-  const field=max(abs(ex*cos(-.08)+ez*sin(-.08))-62.6,abs(ez*cos(-.08)-ex*sin(-.08))-40.15)
-  if(field<2.9)return mix(10.8,graded,smooth(.5,2.9,field))
+  // The sports ground keeps its level platform, and the ground under its stands steps up with them.
+  const ground=fieldGround(x,z,graded)
+  if(ground!==undefined)return ground
   if(radius<64&&depth<20)return mix(min(graded,h+.06),graded,smooth(0,4,max(abs(span)-34,depth-14,radius-57)))
   return graded
 }
@@ -196,6 +196,43 @@ for(const pts of walkways)for(const [x,z] of [pts[0],pts.at(-1)]){
   const q=nearest(x,z,lanes)
   if(q.d>4.6||crossings.some(c=>hypot(c.x-q.x,c.z-q.z)<9))continue
   crossings.push(q)
+}
+// Where one road ends on another or crosses it, the asphalt is joined in a single patch
+// and the lane markings, curbs and humps stop at its edge instead of running on into it.
+const junctions=[]
+const addJunction=(x,z)=>{if(!junctions.some(j=>hypot(j.x-x,j.z-z)<4.5))junctions.push({x,z})}
+function cross([a,b],[c,d],[e,f],[g,h]){
+  const r=[c-a,d-b],s=[g-e,h-f],den=r[0]*s[1]-r[1]*s[0]
+  if(abs(den)<1e-9)return null
+  const t=((e-a)*s[1]-(f-b)*s[0])/den,u=((e-a)*r[1]-(f-b)*r[0])/den
+  return t>0&&t<1&&u>0&&u<1?[a+r[0]*t,b+r[1]*t]:null
+}
+for(const a of lanes){
+  for(const [x,z] of [a[0],a.at(-1)]){
+    const q=nearest(x,z,lanes.filter(p=>p!==a))
+    if(q.d<9)addJunction(q.x,q.z)
+  }
+  for(const b of lanes)if(b!==a)for(let i=1;i<a.length;i++)for(let j=1;j<b.length;j++){
+    const p=cross(a[i-1],a[i],b[j-1],b[j])
+    if(p)addJunction(...p)
+  }
+}
+const atJunction=(x,z,r)=>junctions.some(j=>hypot(j.x-x,j.z-z)<r)
+// A road or walk that stops just short of another is carried on to meet it.
+function reach(pts,lines,gap){
+  const out=pts.slice()
+  for(const end of [0,1]){
+    const [x,z]=end?out.at(-1):out[0],q=nearest(x,z,lines.filter(p=>p!==pts))
+    if(q.d>.3&&q.d<gap)end?out.push([q.x,q.z]):out.unshift([q.x,q.z])
+  }
+  return out
+}
+function junction({x,z}){
+  const r=4.2,ring=(rad,y,c)=>{
+    const p=t=>{const a=x+rad*cos(t),b=z+rad*sin(t);return P(a,grade(a,b)+y,b)}
+    for(let j=0;j<24;j++)tri(P(x,grade(x,z)+y,z),p((j+1)*tau/24),p(j*tau/24),c,'ground')
+  }
+  ring(r,.254,0x797777)
 }
 function zebra({x,z,ang}){
   const f=frame(x,z,ang)
@@ -264,7 +301,7 @@ function gateway(x,z){
   })
 }
 export function walkway(pts,width=2.4){road(pts,width,false)}
-function road(pts,width,service,lane=true){
+function road(pts,width,service,lane=true,own=pts){
   exclude(pts,width*.5+1.4)
   const layer=(w,y,c)=>{
     for(let i=1;i<pts.length;i++){
@@ -276,11 +313,14 @@ function road(pts,width,service,lane=true){
           const u=x+dx*t-dz*s*w*.5/L,v=z+dz*t+dx*s*w*.5/L
           return P(u,grade(u,v)+y,v)
         }
+        const mu=x+dx*(k+.5)/n,mv=z+dz*(k+.5)/n
+        if(!service&&carriageway(mu,mv,null)<3.4)continue
         for(let j=0;j<4;j++)
           quad(p(k/n,j*.5-1),p(k/n,j*.5-.5),p((k+1)/n,j*.5-.5),p((k+1)/n,j*.5-1),c,'ground')
       }
     }
     for(const [x,z] of pts.slice(1,-1)){
+      if(!service&&carriageway(x,z,null)<3.4)continue
       const p=t=>{const a=x+w*.5*cos(t),b=z+w*.5*sin(t);return P(a,grade(a,b)+y,b)}
       for(let j=0;j<16;j++)tri(P(x,grade(x,z)+y,z),p((j+1)*tau/16),p(j*tau/16),c,'ground')
     }
@@ -303,7 +343,7 @@ function road(pts,width,service,lane=true){
       const t0=k*L/n,t1=(k+1)*L/n
       for(const s of [-1,1]){
         const [u,v]=[x+cos(ang)*(t0+t1)/2-sin(ang)*s*(width/2+.1),z+sin(ang)*(t0+t1)/2+cos(ang)*s*(width/2+.1)]
-        if(crossings.some(q=>hypot(q.x-u,q.z-v)<3.4)||carriageway(u,v,pts)<width/2+.3)continue
+        if(crossings.some(q=>hypot(q.x-u,q.z-v)<3.4)||carriageway(u,v,own)<width/2+.3||atJunction(u,v,5))continue
         patch(f,t0,t1,s*width/2,s*(width/2+.22),.39,0xc9c4ba)
         quad(f(t0,s*width/2,.251),f(t1,s*width/2,.251),f(t1,s*width/2,.39),f(t0,s*width/2,.39),0xa9a49b,'ground')
       }
@@ -325,7 +365,7 @@ function road(pts,width,service,lane=true){
         const t0=k*L/n,t1=(k+1)*L/n,tm=(t0+t1)/2,mid=at(tm,(o1+o2)/2)
         const e=grade(...at(tm,width/2)),g=grade(...at(tm,o2+.2))
         if(abs(g-e)<.9||tm<4||tm>L-4||crossings.some(q=>hypot(q.x-mid[0],q.z-mid[1])<8)||
-          carriageway(...mid,pts)<o2+3||nearest(...mid,walkways).d<3||near(...mid,2.5)){flush();continue}
+          carriageway(...mid,own)<o2+3||atJunction(...mid,10)||nearest(...mid,walkways).d<3||near(...mid,2.5)||nearField(...mid,1.5)){flush();continue}
         if(!run.length)run.push(mid)
         run.push(at(t1,(o1+o2)/2))
         local(x,0,z,ang,()=>{
@@ -350,21 +390,20 @@ function road(pts,width,service,lane=true){
       flush()
     }
   }
-  if(!lane)return
   // As on the campus roads in street view: a red walking lane behind a yellow line along
   // one edge, and yellow-and-black speed humps across the cars' part of the road.
-  for(let i=1;i<pts.length;i++){
+  if(lane)for(let i=1;i<pts.length;i++){
     const [x,z]=pts[i-1],[a,b]=pts[i],L=hypot(a-x,b-z),ang=Math.atan2(b-z,a-x),f=frame(x,z,ang)
     const n=Math.ceil(L/1.5),o=width/2-.75,at=t=>[x+cos(ang)*t-sin(ang)*o,z+sin(ang)*t+cos(ang)*o]
     for(let k=0;k<n;k++){
       const t0=k*L/n,t1=(k+1)*L/n,[u,v]=at((t0+t1)/2)
-      if(crossings.some(q=>hypot(q.x-u,q.z-v)<3)||carriageway(u,v,pts)<width/2+.3)continue
+      if(crossings.some(q=>hypot(q.x-u,q.z-v)<3)||carriageway(u,v,own)<width/2+.3||atJunction(u,v,5.2))continue
       patch(f,t0,t1,width/2-1.45,width/2-.02,.256,0xa65a4b)
       patch(f,t0,t1,width/2-1.62,width/2-1.48,.258,0xe7c23f)
     }
     for(let t=17;t<L-10;t+=43){
       const [u,v]=at(t)
-      if(crossings.some(q=>hypot(q.x-u,q.z-v)<6)||carriageway(u,v,pts)<width/2+2)continue
+      if(crossings.some(q=>hypot(q.x-u,q.z-v)<6)||carriageway(u,v,own)<width/2+2||atJunction(u,v,12))continue
       for(let j=0;j*.6<width-1.7;j++){
         const o0=-width/2+.05+j*.6
         patch(f,t-.28,t+.28,o0,min(o0+.6,width/2-1.65),.3,j%2?0x2d2b29:0xe9be2f)
@@ -373,10 +412,12 @@ function road(pts,width,service,lane=true){
   }
   for(let i=1;i<pts.length;i++){
     const [x,z]=pts[i-1],[a,b]=pts[i],L=hypot(a-x,b-z),ang=Math.atan2(b-z,a-x)
-    for(let t=2;t<L-2;t+=4){
-      let u=x+(a-x)*t/L,v=z+(b-z)*t/L
-      if(abs(grade(u+1,v+1)-grade(u-1,v-1))<.04)
-        local(u,grade(u,v)+.273,v,ang,()=>box(0,0,0,1.9,.015,.095,0xffe5a3,'ground'))
+    // Centre line dashes laid on the road surface, up and down the slopes as well.
+    const f=frame(x,z,ang)
+    if(lane)for(let t=1;t<L-2.5;t+=4){
+      const u=x+(a-x)*(t+1)/L,v=z+(b-z)*(t+1)/L
+      if(atJunction(u,v,5.2)||crossings.some(q=>hypot(q.x-u,q.z-v)<3.5)||carriageway(u,v,own)<width/2+.5)continue
+      patch(f,t,t+2,-.06,.06,.259,0xffe5a3)
     }
     for(let t=9;t<L-3;t+=19){
       const u=x+cos(ang)*t-sin(ang)*4.2,v=z+sin(ang)*t+cos(ang)*4.2
@@ -425,10 +466,12 @@ export function land(){
     if(type==='steps'&&pts[0][0]===-113.6)continue
     if(type==='footway'&&pts[0][0]===-36.8){road(pts.slice(0,2),2,false);continue}
     if(type==='steps')stairway(pts,3.65)
-    else road(pts,type==='service'?6:2,type==='service')
+    else if(type==='service')road(reach(pts,lanes,9),6,true,true,pts)
+    else road(reach(pts,walkways.concat(lanes),5),2,false)
   }
   // The streets of the neighbourhood around the campus, without the campus road markings.
-  for(const [,pts] of outerRoads)road(pts,6,true,false)
+  for(const [,pts] of outerRoads)road(reach(pts,lanes,9),6,true,false,pts)
+  junctions.forEach(junction)
   crossings.forEach(zebra)
   aprons()
   engineeringStairs()
@@ -438,7 +481,7 @@ export function land(){
   group('계단과 보행로')
   for(const [type,pts] of paths){
     if(type==='steps')stairway(pts,2.8)
-    else road(pts,2,false)
+    else road(reach(pts,walkways.concat(lanes),5),2,false)
   }
   stairway([[-49,-104],[-64,-108],[-69,-106]],4.4)
   stairway([[-33,75],[-28,84],[-22,88]],4.5)
@@ -486,36 +529,7 @@ function aprons(){
 }
 function sports(){
   group('대운동장')
-  exclude([[47,125],[175,115],[181,201],[48,211]],2,true)
-  local(113,11.1,163,-.08,()=>{
-    box(0,-13,0,125,13,80,0xbeb6a5)
-    box(0,0,0,124,.1,79,0xb77852)
-    for(let i=0;i<16;i++)box(-52.5+7*i,.1,0,7,.06,69,i%2?0x699348:0x5d8d46)
-    const line=(x,z,w,d)=>box(x,.162,z,w,.025,d,0xfff4d9)
-    line(0,0,.18,65);ring(0,.19,0,9,.19,0xfff4d9)
-    for(const s of [-1,1]){
-      line(52*s,0,.18,65);line(0,32.5*s,104,.18)
-      for(const [w,d] of [[16,40],[5,18]]){
-        line(s*(52-w),0,.18,d)
-        for(const k of [-1,1])line(s*(52-w*.5),k*d/2,w,.18)
-      }
-      for(const k of [-1,1]){
-        cyl(52*s,.17,k*3.7,.09,2.5,0xffffff,6)
-        cyl(58*s,0,k*35,.28,18,0x999894,8,.13)
-        box(58*s,17,k*35,4,2,.55,0x414746)
-        box(58*s,17.2,k*34.65,3.6,1.6,.2,0xfff7ce,'lamp')
-      }
-      box(52*s,2.63,0,.2,.16,7.5,0xffffff)
-      box(54*s,2.63,0,.11,.11,7.5,0xffffff)
-      for(const k of [-1,1]){
-        box(53*s,2.63,k*3.7,2,.12,.12,0xffffff)
-        box(54*s,.17,k*3.7,.1,2.5,.1,0xffffff)
-      }
-      for(let i=0;i<=24;i++)box(54*s,.17,-3.6+.3*i,.025,2.48,.025,0xc7c7b8)
-      for(let i=0;i<9;i++)box(54*s,.19+i*.3,0,.025,.026,7.3,0xc7c7b8)
-    }
-    for(let i=0;i<7;i++)box(0,0,35+i*.7,90,.5+i*.45,.7,i%2?0x9ca2a3:0xc2c5bf)
-  })
+  stadium(exclude)
   group('만해광장')
   manhae(exclude)
 }

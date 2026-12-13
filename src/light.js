@@ -52,19 +52,40 @@ export function lighting(scene,model,renderer){
   shadow.fillRect(43,43,426,426)
   const floor=new T.Mesh(new T.PlaneGeometry(745,649),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadow.canvas),transparent:true,color:0x261711,opacity:.53,depthWrite:false}))
   floor.rotation.x=-PI/2;floor.position.set(50,-48,-2);scene.add(floor)
+  // The halos are drawn as a few merged meshes rather than one object each: the lantern
+  // strings over 팔정도 alone hold several hundred. They also stop growing on screen past
+  // a set size, so a close view at night does not stack full-screen layers of glow.
   const sprites=new T.Group();scene.add(sprites)
-  const materials=new Map()
+  const glowUniforms={map:{value:halo},opacity:{value:0},limit:{value:3}}
+  const billboard=new T.ShaderMaterial({uniforms:glowUniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`attribute vec2 corner;attribute float size;attribute vec3 tint;uniform float limit;varying vec2 vUv;varying vec3 vTint;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.);mv.xy+=corner*min(size,limit);vUv=corner+.5;vTint=tint;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`uniform sampler2D map;uniform float opacity;varying vec2 vUv;varying vec3 vTint;
+void main(){float a=texture2D(map,vUv).a*opacity;if(a<.004)discard;gl_FragColor=vec4(vTint,a);
+#include <colorspace_fragment>
+}`})
+  const pool=new T.MeshBasicMaterial({map:halo,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+  const sets=new Map()
   for(const [xyz,size,c,flat,section] of glows){
-    if(!materials.has(c)){
-      const mat=flat?new T.MeshBasicMaterial():new T.SpriteMaterial()
-      Object.assign(mat,{map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
-      mat.color.setHex(c);materials.set(c,mat)
+    const name=section.startsWith('팔정도 연등')?section:'야간 조명',key=name+(flat?'/flat':'')
+    if(!sets.has(key))sets.set(key,{name,flat,items:[]})
+    sets.get(key).items.push([xyz,size,new T.Color(c)])
+  }
+  const square=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,-.5],[.5,.5],[-.5,.5]]
+  for(const {name,flat,items} of sets.values()){
+    const pos=[],corner=[],size=[],tint=[],uv=[]
+    for(const [[x,y,z],s,c] of items)for(const [u,v] of square){
+      if(flat){pos.push(x+u*s,y,z-v*s);uv.push(u+.5,v+.5)}
+      else{pos.push(x,y,z);corner.push(u,v);size.push(s)}
+      tint.push(c.r,c.g,c.b)
     }
-    const mat=materials.get(c)
-    const sprite=flat?new T.Mesh(new T.PlaneGeometry(1,1),mat):new T.Sprite(mat)
-    sprite.scale.setScalar(size);sprite.position.set(...xyz)
-    if(flat)sprite.rotation.x=-PI/2
-    sprite.name=section; sprites.add(sprite)
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    g.setAttribute(flat?'color':'tint',new T.Float32BufferAttribute(tint,3))
+    if(flat)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    else{g.setAttribute('corner',new T.Float32BufferAttribute(corner,2));g.setAttribute('size',new T.Float32BufferAttribute(size,1))}
+    const mesh=new T.Mesh(g,flat?pool:billboard)
+    mesh.name=name;mesh.frustumCulled=false;sprites.add(mesh)
   }
   const C=n=>new T.Color(n)
   let last='',shadowKey=''
@@ -88,10 +109,11 @@ export function lighting(scene,model,renderer){
         m.emissive.setHex(k==='lantern'?0xff7519:k==='lamp'?0xffcb74:0xffbd68)
         m.emissiveIntensity=on*(k==='lantern'?1.72:k==='lamp'?2.3:.65)
       }
-      for(const mat of materials.values())mat.opacity=on*(mat.isSpriteMaterial?.82:.58)
+      glowUniforms.opacity.value=on*.82;pool.opacity=on*.58
       sprites.visible=on>0
       last=key
     }
+    glowUniforms.limit.value=150*width/Math.max(innerWidth,innerHeight)
     const span=width>420?900:width>245?490:width>129?340:190
     const x=Math.round(target.x/(span*.12))*span*.12,z=Math.round(target.z/(span*.12))*span*.12
     const bin=Math.floor(minutes/4)
