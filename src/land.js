@@ -23,12 +23,13 @@ const roadProfiles=[
   [-3,-2.5]
 ]
 const beds=new Map()
-function corridor(pts,profile,road=true){
+function corridor(pts,profile,road=true,cap=false){
   if(profile.length!==pts.length)throw Error('Incorrect grade profile')
   for(let i=1;i<pts.length;i++){
     const [x,z]=pts[i-1],[a,b]=pts[i],dx=a-x,dz=b-z
     const inner=road?4.15:2.75,outer=road?10:5
-    const line={x,z,dx,dz,len:dx*dx+dz*dz,start:profile[i-1],rise:profile[i]-profile[i-1],inner,outer}
+    const line={x,z,dx,dz,len:dx*dx+dz*dz,start:profile[i-1],rise:profile[i]-profile[i-1],inner,outer,
+      head:cap&&i===1,tail:cap&&i===pts.length-1}
     for(let u=Math.floor((min(x,a)-outer)/16);u<=Math.floor((max(x,a)+outer)/16);u++)
       for(let v=Math.floor((min(z,b)-outer)/16);v<=Math.floor((max(z,b)+outer)/16);v++){
         const id=u+100*v
@@ -92,10 +93,12 @@ function roadElevation(x,z,h){
   if(!candidates)return h
   let w=0,total=0,elevation=0
   for(const q of candidates){
-    const t=clamp(((x-q.x)*q.dx+(z-q.z)*q.dz)/q.len)
+    const raw=((x-q.x)*q.dx+(z-q.z)*q.dz)/q.len,t=clamp(raw)
     const d2=(x-q.x-q.dx*t)**2+(z-q.z-q.dz*t)**2
     if(d2>=q.outer*q.outer)continue
-    const influence=1-smooth(q.inner,q.outer,Math.sqrt(d2))
+    // A flight on a walk fades out past its open ends instead of leaving a level shelf there.
+    const beyond=raw<0&&q.head?-raw:raw>1&&q.tail?raw-1:0
+    const influence=(1-smooth(q.inner,q.outer,Math.sqrt(d2)))*(1-smooth(0,2.2,beyond*Math.sqrt(q.len)))
     const weight=influence/(.03+d2)
     w=max(w,influence)
     elevation+=(q.start+q.rise*t)*weight
@@ -228,6 +231,94 @@ function reach(pts,lines,gap){
   }
   return out
 }
+// Where a mapped walk climbs faster than a ramp allows, the steep stretch becomes flights of
+// steps long enough for 16 cm risers on 34 cm treads, and the ground along every flight is
+// graded to its line, so the turf beside it no longer shows through the treads.
+const plans=new Map(),planKey=pts=>pts.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(';')
+let frozen=false
+function walkPlan(pts){
+  const k=planKey(pts)
+  if(plans.has(k))return plans.get(k)
+  const S=[],vs=[0]
+  let s=0
+  for(let i=1;i<pts.length;i++){
+    const [x,z]=pts[i-1],[a,b]=pts[i],L=hypot(a-x,b-z),n=max(1,Math.ceil(L))
+    for(let j=i===1?0:1;j<=n;j++){
+      const u=x+(a-x)*j/n,v=z+(b-z)*j/n
+      const road=carriageway(u,v,null)<3.6
+      S.push({u,v,s:s+L*j/n,h:grade(u,v),road,keep:road||buildings.some(([, ,q])=>inside(u,v,q)||nearest(u,v,[q.concat([q[0]])]).d<6)})
+    }
+    s+=L;vs.push(s)
+  }
+  const runs=[]
+  for(let i=2;i<S.length;i++){
+    const ds=S[i].s-S[i-2].s
+    if(!ds||S[i].road||S[i-2].road||abs(S[i].h-S[i-2].h)/ds<.22)continue
+    const last=runs.at(-1)
+    if(last&&S[i-2].s-S[last[1]].s<3)last[1]=i
+    else runs.push([i-2,i])
+  }
+  // Lengthen each flight until its risers fit, out over the lower ground first, so it
+  // stands on fill at the foot of a bank rather than cutting back into a level terrace,
+  // and never into the ground beside a building or onto a road.
+  for(const r of runs){
+    for(let n=0;n<80;n++){
+      const H=abs(S[r[1]].h-S[r[0]].h),risers=Math.round(H/.16)
+      const need=risers*.32+max(0,Math.ceil(risers/8)-1)*1+.8
+      if(S[r[1]].s-S[r[0]].s>=need)break
+      const back=r[0]>0&&!S[r[0]-1].keep,ahead=r[1]<S.length-1&&!S[r[1]+1].keep
+      const down=S[r[0]].h<S[r[1]].h?'back':'ahead'
+      if(back&&(down==='back'||!ahead))r[0]--
+      else if(ahead)r[1]++
+      else break
+    }
+  }
+  const merged=[]
+  for(const r of runs){
+    const last=merged.at(-1)
+    if(last&&r[0]<=last[1]+1)last[1]=max(last[1],r[1])
+    else merged.push(r.slice())
+  }
+  const steep=merged.filter(([a,b])=>abs(S[b].h-S[a].h)>.6)
+  const cut=(a,b)=>{
+    const at=t=>{
+      let i=1
+      while(i<vs.length-1&&vs[i]<t)i++
+      const f=(t-vs[i-1])/(vs[i]-vs[i-1]||1),[x,z]=pts[i-1],[c,d]=pts[i]
+      return [x+(c-x)*f,z+(d-z)*f]
+    }
+    return [at(a)].concat(pts.filter((p,i)=>vs[i]>a+.05&&vs[i]<b-.05),[at(b)])
+  }
+  const pieces=[]
+  let from=0
+  for(const [a,b] of steep){
+    const s0=S[a].s,s1=S[b].s
+    if(s0-from>.3)pieces.push({steep:false,pts:cut(from,s0)})
+    const q=cut(s0,s1),h0=S[a].h,h1=S[b].h
+    if(!frozen){
+      let t=0
+      const prof=q.map((p,i)=>{if(i)t+=hypot(p[0]-q[i-1][0],p[1]-q[i-1][1]);return h0+(h1-h0)*t/(s1-s0)})
+      corridor(q,prof,false,true)
+    }
+    pieces.push({steep:true,pts:q})
+    from=s1
+  }
+  if(s-from>.3)pieces.push({steep:false,pts:cut(from,s)})
+  plans.set(k,pieces)
+  return pieces
+}
+// Grade the ground to the mapped flights first, then plan the walks as land() lays them.
+const flights=streets.concat(paths).filter(([k,pts])=>k==='steps'&&pts[0][0]!==-113.6&&pts[0][0]!==-56.9).map(([,pts])=>pts)
+  .concat([[[-33,75],[-28,84],[-22,88]]])
+for(const pts of flights)corridor(pts,pts.map(p=>grade(...p)),false)
+for(const [type,pts] of streets.concat(paths)){
+  if(type==='service'||type==='steps'||type==='footway'&&pts[0][0]===-64.6)continue
+  walkPlan(type==='footway'&&pts[0][0]===-36.8?pts.slice(0,2):reach(pts,walkways.concat(lanes),5))
+}
+walkPlan([[124,62],[126,74],[125,95]]);walkPlan([[102,74],[126,74],[154,75]])
+// Plan again on the graded ground when drawing, so each walk sees the flights of the others.
+plans.clear()
+frozen=true
 function junction({x,z}){
   const r=4.2,ring=(rad,y,c)=>{
     const p=t=>{const a=x+rad*cos(t),b=z+rad*sin(t);return P(a,grade(a,b)+y,b)}
@@ -301,9 +392,17 @@ function gateway(x,z){
     box(-2.05,1.5,.42,1.75,.06,.06,0x535d5d);box(-2.05,.06,.42,1.75,.06,.06,0x535d5d)
   })
 }
-export function walkway(pts,width=2.4){road(pts,width,false)}
-function road(pts,width,service,lane=true,own=pts){
+// The short links from doors to the nearest walk follow the ground as ramps.
+export function walkway(pts,width=2.4){road(pts,width,false,true,pts,false)}
+function road(pts,width,service,lane=true,own=pts,split=true){
   exclude(pts,width*.5+1.4)
+  if(!service&&split){
+    const pieces=walkPlan(pts)
+    if(pieces.some(p=>p.steep)){
+      for(const p of pieces)p.steep?stairway(p.pts,width+.6):road(p.pts,width,false,lane,own,false)
+      return
+    }
+  }
   const layer=(w,y,c)=>{
     for(let i=1;i<pts.length;i++){
       const [x,z]=pts[i-1],[a,b]=pts[i],dx=a-x,dz=b-z,L=hypot(dx,dz)

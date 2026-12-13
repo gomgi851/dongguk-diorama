@@ -4,6 +4,7 @@ import {parts} from './massing.js'
 import {styleOf,facade} from './facades.js'
 import {sangnokwon} from './sangnok.js'
 import {studentUnion} from './union.js'
+import {lettering} from './hangul.js'
 import {group,local,box,tri,quad,P,slab,cyl,tube,orb,tone,pick,rand,sin,cos,abs,min,max,hypot,clamp,PI,tau,glow} from './mesh.js'
 const cream=0xf0e7d4,slate=0x46505a,sill=0xd3cbbc,stone=0xb7a18d
 const walks=streets.concat(paths).map(([,pts])=>pts)
@@ -68,6 +69,20 @@ function doorSites(name,pts,area){
   faces.sort((a,b)=>a[0]-b[0])
   if(faces.length&&faces[0][0]<14)add(faces[0][1],0)
   return sites
+}
+// The building's name in raised letters on a dark plate over its main entrance, as the
+// campus buildings carry it; the letters are lit from behind after dark.
+function nameplate(name,u,floor,n,ground,st){
+  const text=name.replace(/\(.*\)/,'').replace(/^동국대 /,'').split('.')[0]
+  if(!/^[가-힣]+$/.test(text))return
+  // The same floor the doorway below picks, and the plate stands proud of its canopy panel.
+  let G=-Infinity
+  for(const s of [-1,0,1])for(const z of [-.7,-3])G=max(G,ground(u+s*2.7,z))
+  const level=min(n-1,Math.ceil((G-.3)/floor))*floor,size=text.length>4?.78:.9
+  const width=text.length*size*1.16-size*.16,y=level+3.84,z=st.porch==='cube'?-3.84:-.84
+  box(u,y-.18,z+.04,width+.7,size+.36,.08,0x2c3338)
+  box(u,y-.22,z+.02,width+.78,.05,.12,0x8d9396)
+  lettering(text,u,y,z,size,0xf6ecd6,'lamp',.07)
 }
 // A glazed entry, its canopy, and the landing and steps down to the outside grade.
 // Local frame: x runs along the facade, -z points outward, y is relative to the floor base.
@@ -255,6 +270,7 @@ function campusBlock(name,n,pts){
   }
   for(const [x,z] of extraDoors[name]||[])doors.push({x,z})
   const entries=[]
+  let named=false
   for(const block of blocks){
     const q=block.pts,n=block.n,st=block.style
     for(let i=0;i<q.length;i++){
@@ -291,6 +307,7 @@ function campusBlock(name,n,pts){
           d.used=true
           const du=clamp(u,-room,room)
           doorway(du,floor,n,ground,st,d.bridgeFloor)
+          if(d.bridgeFloor===undefined&&!named&&!lib){named=true;nameplate(name,du,floor,n,ground,st)}
           if(d.bridgeFloor===undefined)entries.push({x:mx+du*cos(ang),z:mz+du*sin(ang),nx:sin(ang),nz:-cos(ang)})
         }
       })

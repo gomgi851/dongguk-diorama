@@ -10,8 +10,8 @@ import {box,quad,tri,P,tone,rand,pick,max,min} from './mesh.js'
 const defaults={wall:0xe3dccd,trim:0xeee7d8,frame:0x4a5157,glass:0x42505f,kind:'punched',bay:3.4,roof:0xa3a09a}
 export const styles={
   // 원흥관 1: white paint, paired windows between projecting fins.
-  '원흥관':{wall:0xeeede8,trim:0xf7f6f1,frame:0x394047,glass:0x3b4954,pair:true,bays:true,bay:3.6,fins:3.6,finDepth:.62,roof:0xa7a49c},
-  '원흥별관':{wall:0xeeede8,trim:0xf7f6f1,glass:0x3b4954,roof:0xa7a49c},
+  '원흥관':{units:.05,grille:true,wall:0xeeede8,trim:0xf7f6f1,frame:0x394047,glass:0x3b4954,pair:true,bays:true,bay:3.6,fins:3.6,finDepth:.62,roof:0xa7a49c},
+  '원흥별관':{units:.1,grille:true,wall:0xeeede8,trim:0xf7f6f1,glass:0x3b4954,roof:0xa7a49c},
   // 혜화관: long white slab with continuous ribbon windows and a roof garden.
   '혜화관':{wall:0xf2f1eb,trim:0xfbfaf6,glass:0x50717c,kind:'ribbon',frame:0x8c9598,roof:0xb0ada3},
   // 혜화별관: dark grey metal panels and blue-green glass on an angular plan.
@@ -19,7 +19,7 @@ export const styles={
   // 본관: white concrete frame, recessed dark glass, louvres, a teal glass top storey.
   '본관':{wall:0xf1f0ea,trim:0xf8f7f2,glass:0x2e3c45,kind:'frame',lip:1.15,bay:7,louver:true,top:{kind:'curtain',glass:0x5aa3a2,spandrel:0xf8f7f2,frame:0xd7dcda},roof:0x94978a},
   // 학림관: tan tile with a grid of grey-framed windows.
-  '학림관(J)':{wall:0xcdb796,trim:0xdccbb0,frame:0x6a6e6f,glass:0x3b5560,bay:2.7,ratio:.74,tall:.6,fascia:0x3f8a6c,roof:0xa49d90},
+  '학림관(J)':{units:.08,wall:0xcdb796,trim:0xdccbb0,frame:0x6a6e6f,glass:0x3b5560,bay:2.7,ratio:.74,tall:.6,fascia:0x3f8a6c,roof:0xa49d90},
   // 과학관: white, a deep grid of concrete cells.
   '과학관':{wall:0xefede7,trim:0xf8f6f1,glass:0x3a4852,kind:'frame',lip:.95,bay:3.4,roof:0xa9a69d},
   // 상록원: exposed concrete with long window bands.
@@ -28,11 +28,11 @@ export const styles={
   '만해관':{wall:0xd9d3c6,trim:0xe7e1d4,glass:0x4b8f99,kind:'curtain',spandrel:0xe9e9e3,frame:0xb9c0bf,ends:14,roof:0x94877b},
   // 법학관: grey concrete grid with teal windows.
   // 법학관: pale grey tile with punched windows; the lower wing with the sign is a blue glass curtain wall.
-  '법학관':{wall:0xd6d4cd,trim:0xe4e2dc,frame:0x5b6166,glass:0x3c4c56,bay:2.6,ratio:.66,tall:.58,roof:0x94877b},
+  '법학관':{units:.06,wall:0xd6d4cd,trim:0xe4e2dc,frame:0x5b6166,glass:0x3c4c56,bay:2.6,ratio:.66,tall:.58,roof:0x94877b},
   // 다향관: blue-green curtain wall with horizontal mullions, a beige stone cube at the entry.
   '다향관':{wall:0xd8ccb5,trim:0xe8dfcc,glass:0x4c8a95,kind:'curtain',spandrel:0x6f9aa1,frame:0xc9d0cf,hmull:true,ends:12,porch:'cube',porchColor:0xd8cbb0,roof:0x8c796b},
   // 금강관: pale pink paint with window bands.
-  '금강관':{wall:0xeedcd3,trim:0xf7ece6,glass:0x3e4b53,kind:'ribbon',frame:0x6c7378},
+  '금강관':{units:.12,wall:0xeedcd3,trim:0xf7ece6,glass:0x3e4b53,kind:'ribbon',frame:0x6c7378},
   // 중앙도서관: cream stone panels, green glass grids, a frosted teal top band.
   '중앙도서관':{wall:0xe4dccb,trim:0xece6d8,joint:0xc9bfac,glass:0x3f8f87,kind:'stone',frame:0xdde4df,top:{kind:'band',band:0x8fc4bb},roof:0x89897a},
   // 정보문화관 P: red brick ground storey under teal ribbon glass.
@@ -40,7 +40,7 @@ export const styles={
   // 정보문화관 Q: exposed concrete frame with a glazed entrance.
   '정보문화관(Q)':{wall:0xbab7af,trim:0xcac7c0,glass:0x40525a,kind:'frame',lip:.55,bay:3.6,roof:0xa39d95},
   // 계산관: dark red brick with white floor bands.
-  '계산관':{wall:0x7e4232,trim:0xeeeae2,glass:0x34434b,kind:'ribbon',frame:0x5c4a43,roof:0x9d978e},
+  '계산관':{units:.12,wall:0x7e4232,trim:0xeeeae2,glass:0x34434b,kind:'ribbon',frame:0x5c4a43,roof:0x9d978e},
   // 계산관A: a small white block, its front glazed full height under a timber soffit.
   '계산관A':{wall:0xf0eee8,trim:0xf8f7f3,frame:0x6b6f72,glass:0x4a6e78,bay:2.4,ratio:.82,tall:.66},
   // 반야관: grey granite panels with dark windows.
@@ -51,7 +51,7 @@ export const styles={
   '문화관':{wall:0xe6ddcc,trim:0xf0e9dc,joint:0xd2c8b5,glass:0x34414a,kind:'stone',frame:0x5e6265,canopy:2.6,base:{kind:'curtain',glass:0x3c4d55,spandrel:0xd8cfbd,frame:0x55595b},roof:0xa7a296},
   '학술관':{wall:0xbdbab3,trim:0xcbc8c1,joint:0xa7a49d,glass:0x37434a,kind:'stone',frame:0x6a6e70,roof:0xa3a19b},
   // 학생회관: khaki tile with long bands of blue glass, as the school photograph shows.
-  '학생회관':{wall:0xcbb994,trim:0xd8c9a8,frame:0x464b50,glass:0x46769a,kind:'ribbon',roof:0xa39c90},
+  '학생회관':{units:.14,wall:0xcbb994,trim:0xd8c9a8,frame:0x464b50,glass:0x46769a,kind:'ribbon',roof:0xa39c90},
   // 신공학관: white panels and blue-green glass.
   // 신공학관 and 남산학사: white grids screened in places by gold timber louvres over the glass.
   '신공학관':{wall:0xeceae4,trim:0xf6f4ef,glass:0x4b8796,kind:'screen',spandrel:0xe2e1dc,frame:0xc7cfd0,bay:3.2,slat:0xc9a25a,porch:'frame',porchColor:0xe07a2e,roof:0xa3a29c},
@@ -80,6 +80,16 @@ function sash(x,y,z,w,h,st){
   if(w>.85)face(x,y,z,.05,h*.7,st.frame)
   if(rand()<.28){const b=rand(.12,.45);face(x,y+h*(1-b),z+.004,w-.05,h*b-.03,pick(blind))}
 }
+// An air-conditioner's outdoor unit on a steel bracket under a window, as on the older
+// tiled blocks: a pale cabinet with a dark fan grille, its pipe running up to the sill.
+function condenser(x,y){
+  box(x,y-.06,-.34,.96,.05,.62,0x80858a)
+  for(const s of [-1,1])box(x+s*.42,y-.4,-.08,.05,.4,.05,0x80858a)
+  box(x,y,-.36,.86,.6,.5,0xe7e6e0)
+  face(x+.12,y+.08,-.612,.44,.44,0x4d5357)
+  for(let k=0;k<3;k++)face(x+.12,y+.13+k*.14,-.615,.44,.03,0xb8bab6)
+  box(x-.36,y+.6,-.13,.05,.5,.05,0xd9d8d2)
+}
 // One storey of one face. Local frame: x along the face, -z outward, y from the storey floor.
 function storey(st,L,F,y){
   const kind=st.kind,glass=()=>tone(st.glass,rand(.7,1.25))
@@ -106,6 +116,7 @@ function storey(st,L,F,y){
       pane(u,y+s,-.02,step-.04,h,glass())
       box(u-step/2,y+s,-.1,.07,h,.1,st.frame)
       sash(u,y+s,-.072,step-.04,h,st)
+      if(st.units&&y>0&&rand()<st.units)condenser(u,y+.25)
     }
     box(0,y+s+h,-.06,L,F-s-h,.32,st.trim)
     box(0,y+s+h-.02,-.24,L,.05,.12,tone(st.trim,.86))
@@ -196,6 +207,8 @@ function storey(st,L,F,y){
       for(const s of [-1,1])box(x0+s*(w/2+.07),v,-.08,.14,h,.18,st.trim)
       box(x0,v-.12,-.11,w+.38,.12,.26,st.trim)
       sash(x0,v,-.05,w,h,st)
+      if(st.units&&y>0&&rand()<st.units)condenser(x0,v-.95)
+      if(st.grille&&y<.5)for(let g=x0-w/2+.15;g<x0+w/2;g+=.16)box(g,v,-.2,.025,h,.025,0x5b5f62)
     }
   }
 }
