@@ -50,8 +50,8 @@ export const styles={
   // 문화관, 학술관: grey concrete with window bands.
   '문화관':{wall:0xe6ddcc,trim:0xf0e9dc,joint:0xd2c8b5,glass:0x34414a,kind:'stone',frame:0x5e6265,canopy:2.6,base:{kind:'curtain',glass:0x3c4d55,spandrel:0xd8cfbd,frame:0x55595b},roof:0xa7a296},
   '학술관':{wall:0xbdbab3,trim:0xcbc8c1,joint:0xa7a49d,glass:0x37434a,kind:'stone',frame:0x6a6e70,roof:0xa3a19b},
-  // 학생회관: tan tile with a close grid of windows, and a taller stair tower at its east end.
-  '학생회관':{wall:0xd5c3a2,trim:0xe3d5bc,frame:0x6b6a66,glass:0x37454d,bay:2.3,ratio:.72,tall:.6,roof:0xa39c90},
+  // 학생회관: khaki tile with long bands of blue glass, as the school photograph shows.
+  '학생회관':{wall:0xcbb994,trim:0xd8c9a8,frame:0x464b50,glass:0x46769a,kind:'ribbon',roof:0xa39c90},
   // 신공학관: white panels and blue-green glass.
   // 신공학관 and 남산학사: white grids screened in places by gold timber louvres over the glass.
   '신공학관':{wall:0xeceae4,trim:0xf6f4ef,glass:0x4b8796,kind:'screen',spandrel:0xe2e1dc,frame:0xc7cfd0,bay:3.2,slat:0xc9a25a,porch:'frame',porchColor:0xe07a2e,roof:0xa3a29c},
@@ -145,6 +145,19 @@ function storey(st,L,F,y){
       box(u,y+.25,-.12,step-.3,.1,.28,st.trim)
       if(k%4<2)for(let m=0;m<7;m++)box(u-step/2+.3+m*(step-.6)/6,y+.05,-.36,.08,F-.4,.14,tone(st.slat,rand(.92,1.08)))
     }
+    return
+  }
+  if(kind==='blades'){
+    // 신공학관's plaza front: grey slab edges, dark glass, and three aluminium blades per
+    // storey running the whole face and out past its corners.
+    box(0,y+F-.34,-.2,L+.1,.34,.44,st.trim)
+    for(let k=0;k<count;k++){
+      const u=-L/2+(k+.5)*step
+      pane(u,y+.3,.0,step-.12,F-.66,glass())
+      box(u-step/2,y+.3,-.09,.07,F-.66,.12,st.frame)
+    }
+    for(const h of [.32,.56,.8])box(0,y+F*h,-.62,L+1.6,.05,.42,tone(st.slat,rand(.97,1.03)))
+    for(let u=-L/2+.4;u<L/2;u+=3.1)box(u,y+.25,-.5,.05,F-.5,.08,st.frame)
     return
   }
   if(kind==='stone'){

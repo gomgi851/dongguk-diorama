@@ -2,6 +2,8 @@ import {buildings,entrances,streets,paths,bridges} from './footprints.js'
 import {grade,inside,exclude,walkway} from './land.js'
 import {parts} from './massing.js'
 import {styleOf,facade} from './facades.js'
+import {sangnokwon} from './sangnok.js'
+import {studentUnion} from './union.js'
 import {group,local,box,tri,quad,P,slab,cyl,tube,orb,tone,pick,rand,sin,cos,abs,min,max,hypot,clamp,PI,tau,glow} from './mesh.js'
 const cream=0xf0e7d4,slate=0x46505a,sill=0xd3cbbc,stone=0xb7a18d
 const walks=streets.concat(paths).map(([,pts])=>pts)
@@ -225,6 +227,7 @@ function roofLights({pts,top}){
 }
 function campusBlock(name,n,pts){
   group(name)
+  if(name==='상록원 학생식당')return sangnokwon(pts)
   const X=pts.map(p=>p[0]),Z=pts.map(p=>p[1]),cx=(max(...X)+min(...X))/2,cz=(max(...Z)+min(...Z))/2
   const low=min(...pts.map(p=>grade(...p))),high=max(...pts.map(p=>grade(...p)))
   const isMain=name==='본관',law=name==='법학관'||name==='만해관',lib=name==='중앙도서관'
@@ -268,7 +271,7 @@ function campusBlock(name,n,pts){
         box(0,n*floor+.55,0,L+.18,.09,.58,slate)
         // Where the ground falls away below the main floor, the storeys under it are
         // dressed as the rest of the face; the plinth only fills what is left at the foot.
-        const faceGround=grade(mx,mz),below=!nb&&L>=2.2?Math.floor(max(0,y0-faceGround-.6)/floor):0
+        const faceGround=lib?min(grade(x,z),grade(a,b),grade(mx,mz)):grade(mx,mz),below=!nb&&L>=2.2?Math.floor(max(0,y0-faceGround-.6)/floor):0
         if(!nb)box(0,low-y0-1,0,L,.91+y0-low-below*floor,.29,0x9e9482)
         if(L<2.2)return
         if(below)local(0,-below*floor,0,0,()=>facade({...face,top:undefined,base:undefined},L,0,below,floor))
@@ -351,23 +354,7 @@ function campusBlock(name,n,pts){
     }
   }
   if(lib)libraryPortal(y0,top,floor)
-  // 상록원's two open spiral stairs in bare concrete: a round core with a ramp and its
-  // solid parapet winding up round it, on slender columns.
-  if(name==='상록원 학생식당')for(const [x,z,turn] of [[-12.8,121.2,0],[-11,154.3,1]]){
-    const h=top+1.2-low,concrete=0xbdb8ae,R=2.45
-    cyl(x,low-1,z,.95,h+1.4,concrete,16)
-    cyl(x,low-1+h+1.4,z,1.25,.3,0xa9a49b,16)
-    for(let k=0;k<6;k++){const t=k/6*tau;cyl(x+cos(t)*(R+.75),low-1,z+sin(t)*(R+.75),.13,h+1,0xc7c2b8,8)}
-    const step=.28,rise=floor*step/tau
-    for(let k=0,y=low+.2;y<low+h;k++,y+=rise){
-      const t=k*step+turn*PI
-      local(x+cos(t)*R,y,z+sin(t)*R,t+PI/2,()=>{
-        box(0,0,0,R*step+.06,.24,1.9,concrete)
-        box(0,.24,-.89,R*step+.12,.95,.14,tone(concrete,1.04))
-        box(0,1.19,-.89,R*step+.12,.07,.2,0xcfcac0)
-      })
-    }
-  }
+  if(name==='학생회관')studentUnion(blocks)
   // Keep trees off each entrance and pave a walk to the nearest mapped path or road.
   for(const e of entries){
     const front=[e.x+e.nx*4.2,e.z+e.nz*4.2]

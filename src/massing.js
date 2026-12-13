@@ -9,6 +9,8 @@ const line=(ax,az,bx,bz)=>[[ax,az,bx,bz],[bx,bz,ax,az]]
 const [wonheungWest,wonheungEast]=line(-157,-79.5,-182,-41)
 // 신공학관's lower blocks are green glass curtain walls, as street view shows.
 const podium={kind:'curtain',glass:0x3f8a83,spandrel:0xe2e1dc,frame:0xc7cfd0}
+// Its plaza front, the corner the 9th-floor entrance opens from, is screened by grey aluminium blades.
+const blades={kind:'blades',wall:0xa9aeae,trim:0xb9bdbb,glass:0x34444a,frame:0x8a9294,slat:0xb5bab8}
 const green={kind:'curtain',glass:0x3e8c7d,spandrel:0xd3c3a6,frame:0xd8d6ce}
 export const massing={
   // The long six-storey slab (원흥관 1), a lower wing stepping down the slope to the
@@ -22,7 +24,8 @@ export const massing={
   // An L of nine storeys round a planted roof court, with a low podium of solar panels
   // facing the 108 stairs.
   '신공학관':[
-    [9,{},E(-118),N(57.9)],
+    [9,{style:blades},E(-118),N(31)],
+    [9,{},E(-118),S(31),N(57.9)],
     [9,{},W(-118),N(35)],
     [6,{roof:'garden',style:podium},W(-118),S(35),N(57.9)],
     [3,{roof:'solar',style:podium},S(57.9)],
@@ -67,10 +70,12 @@ export const massing={
     [4,{},E(-54),S(43)],
     [0,{open:true},E(-54),N(43)],
   ],
-  // The main tile block and the taller stair tower at its east end with a dark glazed top.
+  // The khaki tile block with a planted roof, and at its east end the octagonal tower in
+  // salmon tile with a dark glazed strip; its overhanging lookout storey is added on top.
   '학생회관':[
-    [6,{},W(-185.3)],
-    [7,{style:{wall:0xc8b590,top:{kind:'curtain',glass:0x2f3a40,spandrel:0x5b4f42,frame:0x3a3530}}},E(-185.3)],
+    [6,{roof:'garden'},W(-185.3)],
+    [6,{},E(-185.3),S(-157)],
+    [7,{style:{wall:0xd39b84,trim:0xdcab96,kind:'stone',joint:0xbf8b76,glass:0x2c3a42,frame:0x4f4a48}},E(-185.3),N(-157)],
   ],
   // 남산학사 has seven storeys above ground and four below; on its slope eleven show.
   '남산학사':[[11,{}]],

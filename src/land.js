@@ -4,6 +4,7 @@ import {group,local,box,quad,tri,P,tube,slab,cyl,ring,tone,color,rand,pick,cos,s
 import {relief} from './relief.js'
 import {manhae,courtPose} from './manhae.js'
 import {stadium,fieldGround,nearField} from './stadium.js'
+import {alley,alleyGround,alleyCorridors} from './alley.js'
 export const shadows=[], exclusions=[]
 const mix=(a,b,v)=>a+(b-a)*v
 // Tie each junction to a common height. These are local design elevations,
@@ -83,7 +84,7 @@ const joints=stairProfile.map(q=>q[0]/stairLength).concat(1)
 corridor(joints.map(t=>[-169.6+56*t,12.4+1.1*t]),stairProfile.map(q=>q[2]).concat(4.66),false)
 corridor([[-113.6,13.5],[-103,13.9]],[4.66,4.66],false)
 corridor([[-103,13.9],[-87.3,7.9]],[4.66,6.35],false)
-corridor([[-37,23],[-60,22],[-85,21],[-110,20]],[15,14.5,6.8,4.6],false)
+for(const [pts,profile] of alleyCorridors)corridor(pts,profile,false)
 corridor([[-49,-104],[-64,-108],[-69,-106]],[6.9,2.65,1.88],false)
 corridor([[15,83],[15,89.7]],[16.6,19.4],false)
 function roadElevation(x,z,h){
@@ -136,7 +137,7 @@ export function grade(x,z){
     const bank=smooth(55,64,radius)*(1-smooth(64,73,radius))*(1-smooth(37,46,abs(span)))
     h=mix(h,5.6,bank)
   }
-  const graded=roadElevation(x,z,h)
+  const graded=alleyGround(x,z,roadElevation(x,z,h))
   // The sports ground keeps its level platform, and the ground under its stands steps up with them.
   const ground=fieldGround(x,z,graded)
   if(ground!==undefined)return ground
@@ -464,6 +465,8 @@ export function land(){
   for(const [, ,pts] of buildings){exclude(pts,4.4,true);shadows.push([pts,6])}
   for(const [type,pts] of streets){
     if(type==='steps'&&pts[0][0]===-113.6)continue
+    // The new stair and the level walk by the library replace these mapped links.
+    if(type==='steps'&&pts[0][0]===-56.9||type==='footway'&&pts[0][0]===-64.6)continue
     if(type==='footway'&&pts[0][0]===-36.8){road(pts.slice(0,2),2,false);continue}
     if(type==='steps')stairway(pts,3.65)
     else if(type==='service')road(reach(pts,lanes,9),6,true,true,pts)
@@ -486,7 +489,8 @@ export function land(){
   stairway([[-49,-104],[-64,-108],[-69,-106]],4.4)
   stairway([[-33,75],[-28,84],[-22,88]],4.5)
   stairway([[15,83],[15,89.7]],5.4)
-  stairway([[-37,23],[-60,22],[-85,21],[-110,20]],4.9)
+  alley(exclude)
+  group('계단과 보행로')
   exclude([[-55,-88],[-40,-91],[-31,-70],[-48,-67]],1,true)
   local(-44,11.1,-81,.68,()=>{
     box(0,-1.8,0,10,1.9,11,0xbdb5a0)
