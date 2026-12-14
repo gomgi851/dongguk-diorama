@@ -1,3 +1,4 @@
+import {buildingName} from './letters.js'
 import {namsan} from './namsan.js'
 import {buildings,entrances,streets,paths,bridges} from './footprints.js'
 import {grade,inside,exclude,walkway} from './land.js'
@@ -85,7 +86,8 @@ function nameplate(name,u,floor,n,ground,st){
   const width=text.length*size*1.16-size*.16,y=level+3.84,z=st.porch==='cube'?-3.84:-.84
   box(u,y-.18,z+.04,width+.7,size+.36,.08,0x2c3338)
   box(u,y-.22,z+.02,width+.78,.05,.12,0x8d9396)
-  lettering(text,u,y,z,size,0xf6ecd6,'lamp',.07)
+  if(text==='신공학관')buildingName(text,u,y+size/2,z,width,.085)
+  else lettering(text,u,y,z,size,0xf6ecd6,'lamp',.07)
 }
 // A glazed entry, its canopy, and the landing and steps down to the outside grade.
 // Local frame: x runs along the facade, -z points outward, y is relative to the floor base.

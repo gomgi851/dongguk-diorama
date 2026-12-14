@@ -22,6 +22,10 @@
 
 ![남산학사와 신공학관 입구](dist/Gate.png)
 
+[간판만 다운로드](https://github.com/gomgi851/dongguk-diorama/releases/latest/download/Namsan-Signs.glb) · [낮 확대도](dist/Sign-day.png) · [밤 확대도](dist/Sign-night.png)
+
+확대도에서는 비교하기 쉽도록 교명과 건물명을 위아래로 배치했습니다. GLB는 입구에서처럼 좌우로 배치한 정적 모델입니다. 교명과 로고, 영문, 건물명을 각각 편집할 수 있습니다.
+
 **학생회관**에서 시각을 저녁 6시 이후로 움직이면 옥상의 하얀 교명과 색색의 로고가 서서히 켜집니다. 웹 서버로 열 때는 주소 끝에 `?view=학생회관&time=20:30` 또는 `?view=남산학사&eye=1`을 붙여 원하는 장면에서 시작할 수 있습니다.
 
 ![학생회관 옥상 간판 점등](dist/Union.png)
@@ -39,6 +43,7 @@ Node.js와 npm 환경에서 `npm ci` 후 실행합니다.
 - `npm run dev`는 http://127.0.0.1:4181 에서 개발용 뷰어를 실행합니다. 새로고침하면 코드 변경 사항이 반영됩니다.
 - `npm test`는 완성된 모델에서 108계단 양쪽의 디딤판과 계단참 236곳, 남산학사 아래 두 통로와 차도 표면, 학생회관 간판의 발광 재질을 검사합니다.
 - `npm run build`는 HTML 뷰어를 생성합니다.
+- `npm run signs`는 입구 간판만 `dist/Namsan-Signs.glb`로 내보냅니다. 한글 건물명과 영문 윤곽은 `src/letters.js`에 있습니다.
 - `npm run model`은 GLB를 생성합니다. 내보낸 파일을 다시 로드해 삼각형 수가 같은지 검사합니다. 반복 수목은 같은 지오메트리를 공유합니다.
 - 눈높이 카메라와 하늘은 `src/eye.js`, 지형과 도로, 주차장, 교문은 `src/land.js`, 명진관과 일반 건물, 출입구, 정각교는 `src/architecture.js`, 건물 안의 높은 동과 낮은 동은 `src/massing.js`, 건물별 외장(벽 재료와 색, 창 형식, 현관)은 `src/facades.js`, 정각원과 종각은 `src/temple.js`, 팔정도와 연등은 `src/plaza.js`, 코끼리상과 부처님상은 `src/monuments.js`, 만해광장은 `src/manhae.js`, 대운동장은 `src/stadium.js`, 신공학관 광장과 도서관 길은 `src/alley.js`, 원흥관 동쪽 앞마당과 로비는 `src/wonheung.js`, 명진관 뒤뜰 쉼터는 `src/garden.js`, 상록원은 `src/sangnok.js`, 남산학사는 `src/namsan.js`, 교명과 로고는 `src/sign.js`, 학생회관의 탑 머리와 옥상 간판은 `src/union.js`, 건물 이름 간판의 한글 글자는 `src/hangul.js`, 수목은 `src/forest.js`, 점등 시각은 `src/light.js`에서 조정합니다.
 

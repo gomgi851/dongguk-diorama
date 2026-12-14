@@ -1,27 +1,9 @@
 import {box,local,slab,tube,quad,P,PI,tone,glow,cyl,group,cos,sin} from './mesh.js'
 import {universitySign} from './sign.js'
-import {lettering} from './hangul.js'
+import {buildingName,englishName} from './letters.js'
 
 const white=0xf6f5f0,steel=0xbac4c8,stone=0xa8b0ba,slate=0x596371,ink=0x293443
 const floor=-14.35,deck=-9.8,storey=3.08,roof=deck+8*storey
-
-// Geometry for the small line of type below the Hangul, including descenders.
-// Each stroke is a list of (column,row) pairs on a 4 by 8 grid.
-function wordmark(){
-  const strokes={
-    D:'0600203142453606',o:'123243453616050312',n:'0602 0312324346',
-    g:'42473818 4332120305163645',u:'020516364542 4246',k:'0006 4205 2446',
-    U:'000516364540',i:'2021 2226',v:'022642',e:'04444332120305163645',
-    r:'0206 031242',s:'4212031434453606',t:'20253646 0242',y:'0226 422818'
-  }
-  const text='Dongguk University'
-  for(let i=0;i<text.length;i++){
-    for(const line of (strokes[text[i]]||'').split(' ')){
-      const p=j=>[1.54-i*.11-line[j]*.019,3.55-line[j+1]*.025,-.189]
-      for(let j=2;j<line.length;j+=2)tube(p(j-2),p(j),.0098,0x46434b,5,.0098,'sign-word')
-    }
-  }
-}
 
 function pier(x,w,d){
   box(x,-1.5,d/2,w,1.5,d,slate)
@@ -73,8 +55,6 @@ function gate(){
       glow(0,3.05,z,2.7,0xffcd7e)
       glow(0,.04,z,4,0xffb962,1)
     }
-    universitySign(.05,3.875,-.137,3.04,.082,true)
-    wordmark()
     box(3.06,1.25,-.025,.39,.87,.05,0x215739)
     for(let i=0;i<5;i++)box(3.06,1.39+i*.138,-.056,.085,.066,.018,0x977d46)
     box(2.71,.34,1.52,.07,.48,.87,0x16472f)
@@ -112,6 +92,17 @@ function gate(){
   })
 }
 
+// Local origin at the centre of the face of the stone fascia.
+export function entranceSigns(){
+  group('남산학사 · 교명')
+  universitySign(3.78,.09,0,3.04,.082,true)
+  group('남산학사 · 영문')
+  englishName(4.31,-.235,0,1.955,.048)
+  group('남산학사 · 건물명')
+  buildingName('남산학사/신공학관',-3.25,-.086,0,4.63,.1)
+  group('남산학사')
+}
+
 function podium(length){
   // Two adjacent openings below one continuous slab. Keep the backing wall
   // behind the lobby and the driveway instead of filling the basement.
@@ -130,11 +121,7 @@ function podium(length){
   for(let i=1;i<13;i++)box(-24.23+i,3.2,-1.623,.009,1.16,.01,stone)
   for(const [h,c] of [[4.36,stone],[4.48,slate],[4.73,steel]])
     box(-17.7,h,-.86,15.93,h===4.48?.25:.12,1.68,c)
-  for(const [x,name] of [[-19.7,'남산학사'],[-22.26,'신공학관']]){
-    lettering(name,x,3.48,-1.63,.45,ink,undefined,.085)
-    lettering(name,x,3.48,-1.715,.45,white,'sign-word',.014)
-  }
-  tube([-20.9,3.48,-1.72],[-21.07,3.93,-1.72],.032,white,6,.032,'sign-word')
+  local(-17.73,3.785,-1.63,0,entranceSigns)
   box(-20.9,0,9.7,6.75,3.4,.2,ink)
   for(let i=0;i<16;i++)box(-21.1,i*.18,9.55,6.6,.05,.09,slate)
   for(const u of [-23.6,-18.65]){

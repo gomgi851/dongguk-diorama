@@ -75,3 +75,10 @@ for(const key of ['word','yellow','orange','red']){
   assert.ok(sign&&lights.some(([m,k])=>m===sign.material&&k==='sign-'+key),`Missing student union sign face: ${key}`)
 }
 console.log('남산학사 양쪽 입구와 진입 차도, 학생회관 간판 확인 완료')
+for(const key of ['교명','영문','건물명']){
+  const face=model.children.find(m=>m.name==='남산학사 · '+key+' · sign-word')
+  const edge=model.children.find(m=>m.name==='남산학사 · '+key+' · solid')
+  assert.ok(face&&edge&&lights.some(([m,k])=>m===face.material&&k==='sign-word'),key)
+  assert.ok(!lights.some(([m])=>m===edge.material),key+' side walls should remain dark')
+}
+console.log('남산학사 교명·영문·건물명 발광면과 측면 확인 완료')
