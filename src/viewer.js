@@ -57,7 +57,7 @@ const views=[
 ]
 const $=s=>document.querySelector(s)
 let time=930,dirty=true,active=0
-let routing=false,overlay,previous
+let routing=false,overlay
 const eye=eyeLevel(canvas,scene,()=>dirty=true)
 const currentCamera=()=>eye.active?eye.camera:camera
 function resize(){
@@ -112,7 +112,6 @@ function animate(now){
   if(f===1)move=null
 }
 function view(i,instant=false){
-  if(routing&&i!==6)previous=null
   if(routing&&i===6){
     if(eye.active)setEye(false)
     select(6,true)
@@ -175,25 +174,14 @@ function setEye(on){
   btn.querySelector('span').textContent=on?'모형':'눈높이'
   if(!on)view(active,true)
 }
-function showRoutes(on,overview=true,instant=false){
+// The overlay never changes the camera, even in eye-level mode.
+function showRoutes(on){
   if(on===routing)return
-  if(on){
-    previous={active,eye:eye.active,target:controls.target.clone(),zoom:camera.zoom,
-      az:controls.getAzimuthalAngle(),el:PI/2-controls.getPolarAngle()}
-    if(overview&&eye.active)setEye(false)
-    overlay??=routeOverlay(scene,model)
-  }
+  overlay??=routeOverlay(scene,model)
   routing=on
   overlay.set(on)
   document.body.classList.toggle('routing',on)
   $('#routes').setAttribute('aria-pressed',on)
-  if(on&&overview)view(6,instant)
-  else if(!on&&previous&&active===6){
-    const p=previous
-    select(p.active,true)
-    if(p.eye)setEye(true)
-    else fly(p.target,p.zoom,p.az,p.el,instant)
-  }
   dirty=true
 }
 $('#routes').onclick=()=>showRoutes(!routing)
@@ -217,8 +205,33 @@ $('#save').onclick=()=>{
   a.download='동국대학교-'+views[active][0]+(routing?'-경로':'')+(eye.active?'-눈높이':'')+'-'+clock+'.png'
   a.click()
 }
-let lastTap
+const ui=$('#ui')
+let lastTap,restoreTap
+function toggleUI(){
+  if($('dialog').open)$('dialog').close()
+  ui.hidden=!ui.hidden
+  lastTap=restoreTap=null
+  dirty=true
+}
+$('#hide-ui').onclick=toggleUI
+window.addEventListener('keydown',e=>{
+  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+  if(e.code==='KeyU'||e.key.toLowerCase()==='u')toggleUI()
+})
+// Allow a tap to restore controls, but leave orbit, pan and pinch uninterrupted.
+canvas.addEventListener('pointerdown',e=>{
+  restoreTap=ui.hidden&&e.isPrimary&&e.button===0?e:null
+})
+canvas.addEventListener('pointercancel',()=>restoreTap=null)
+canvas.addEventListener('pointermove',e=>{
+  if(restoreTap&&Math.hypot(e.clientX-restoreTap.clientX,e.clientY-restoreTap.clientY)>6)restoreTap=null
+})
 canvas.addEventListener('pointerup',e=>{
+  if(ui.hidden){
+    if(restoreTap?.pointerId===e.pointerId&&e.timeStamp-restoreTap.timeStamp<450)toggleUI()
+    restoreTap=null
+    return
+  }
   if(eye.active)return
   const {clientX:x,clientY:y,timeStamp:t}=e
   if(lastTap&&t-lastTap.t<330&&Math.hypot(x-lastTap.x,y-lastTap.y)<17){
@@ -236,6 +249,8 @@ function draw(){
   light(time,eye.active?eye.camera.position:controls.target,eye.active?110:span*Math.max(innerWidth/innerHeight,1),eye.active,routing)
   if(routing)overlay.update(currentCamera(),innerHeight)
   renderer.render(scene,currentCamera())
+  dirty=false
+  if(ui.hidden)return
   $('#north svg').style.transform='rotate('+((eye.active?eye.camera.rotation.y:controls.getAzimuthalAngle())-Math.atan(1/3))+'rad)'
   const len=[1,2,5,10,20,30,50,100,200,500].filter(x=>x*innerHeight/span<=95).at(-1)||1
   $('.scale span').style.width=len*innerHeight/span+'px'
@@ -253,7 +268,6 @@ function draw(){
       if(!hide){used.push([u,v]);tag.style.left=u+'px';tag.style.top=v+'px'}
     })
   }
-  dirty=false
 }
 function loop(now){
   if(playing){
@@ -279,11 +293,11 @@ setTime(time);play(false);fit()
 // Optional bookmarks for a particular place and time in the standalone viewer.
 const params=new URLSearchParams(location.search)
 const place=views.findIndex(v=>v[0]===params.get('view'))
+if(params.get('routes')==='1')showRoutes(true)
 if(place>=0){
   view(place,true)
   if(params.get('eye')==='1'&&place!==6)setEye(true)
-}
-if(params.get('routes')==='1')showRoutes(true,place<0||place===6,true)
+}else if(routing)view(6,true)
 const stamp=params.get('time')
 if(/^([01]\d|2[0-3]):[0-5]\d$/.test(stamp))setTime(+stamp.slice(0,2)*60+Number(stamp.slice(3)))
 requestAnimationFrame(loop)

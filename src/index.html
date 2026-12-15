@@ -65,17 +65,18 @@ dialog a{color:var(--accent)}
  :root{--pad:15px}.brand{height:51px;gap:8px;padding:0 14px 0 10px}.brand svg{width:33px}.brand small{font-size:7px;letter-spacing:1.1px}h1{font-size:17px}
  nav{max-width:calc(100vw - 26px);width:max-content} .actions,.scale{bottom:82px} .icon{width:42px;height:42px}.clock{height:49px;gap:11px;padding:5px 6px 5px 14px}.track{width:165px}
 }
-@media(max-width:630px){
+@media(max-width:665px){
  .clock{position:absolute;top:62px;width:min(360px,100%);height:47px;left:50%;transform:translateX(-50%);gap:14px}
  .track{flex:1}#play{width:35px;height:35px}.side{gap:7px}.scale{font-size:11px}nav button{height:38px}
 }
 @media(max-height:510px){:root{--pad:10px}.brand{height:45px}.side{gap:4px}.icon{height:37px;width:37px}.actions{bottom:60px}nav button{height:32px}}
 @media(max-width:845px){#legend{top:79px}}
-@media(max-width:630px){#legend{top:135px;padding:7px 12px}}
+@media(max-width:665px){#legend{top:135px;padding:7px 12px}}
 @media(max-height:570px){#legend{display:none!important}.side{gap:4px}.side .icon{height:35px;width:35px}.side{top:48%}}
 @media(max-height:450px){.side{flex-wrap:wrap-reverse;max-height:160px;align-content:end;top:46%}}
 </style></head><body>
 <canvas aria-label="드래그로 회전하고 휠로 확대하는 동국대학교 3D 디오라마"></canvas>
+<div id="ui">
 <div id="labels" hidden></div>
 <header>
 <div class="brand glass"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 3Q11 16 22 26Q33 16 22 3"/><path id="petal" d="M6 10Q6 28 21 30C18 24 15 20 15 14ZM1 21Q3 35 20 35C16 31 11 31 7 25ZM6 35Q14 42 22 37Q30 42 38 35Q29 38 22 32Q15 38 6 35"/><use href="#petal" transform="translate(44 0) scale(-1 1)"/></svg>
@@ -85,6 +86,7 @@ dialog a{color:var(--accent)}
 <div class="track"><input type="range" id="time" min="0" max="1439" value="930" aria-label="하루 중 시각 선택"><div class="ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>
 <button id="play" aria-label="시간 재생" title="시간 재생" aria-pressed="false"></button>
 </div>
+<button class="glass icon" id="hide-ui" aria-label="UI 숨기기" aria-keyshortcuts="U" title="UI 숨기기 (U) · 화면을 누르면 다시 표시"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H4v4m12-4h4v4M4 17v4h4m12-4v4h-4M9 8v5a3 3 0 0 0 6 0V8"/></svg></button>
 <button class="glass icon" id="info" aria-label="작품 정보와 조작법" title="작품 정보와 조작법"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M12 11v6m0-10v.4"/></svg></button>
 </header>
 <div class="glass" id="legend" aria-label="경로 범례"><span><i></i>도보·계단</span><span><i></i>차도</span></div>
@@ -105,9 +107,11 @@ dialog a{color:var(--accent)}
 <dialog class="glass"><h2>서울캠퍼스의 가을</h2><button class="icon" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
 <p>드래그로 시점을 돌리고, 휠이나 두 손가락으로 확대하세요. 우클릭 드래그나 두 손가락으로 이동할 수 있어요. 원하는 곳을 두 번 누르면 가까이 다가갑니다.</p>
 <p>오른쪽 눈 버튼을 누르면 선택한 장소에서 주변을 둘러볼 수 있어요. 드래그로 시선을 돌리고 휠이나 두 손가락으로 확대하세요. 다시 누르면 모형으로 돌아옵니다.</p>
-<p>오른쪽 경로 버튼을 누르면 교내 보행로와 계단은 밝은 초록색, 차도는 진한 초록색으로 보여요. 다시 누르면 원래 색으로 돌아옵니다. 모형 속 연결을 표현한 것으로 실제 통행 안내와 다를 수 있어요.</p>
+<p>오른쪽 위 U 버튼이나 키보드의 U 키로 화면의 메뉴와 표시를 모두 숨길 수 있어요. U 키를 다시 누르거나 화면을 한 번 누르면 돌아옵니다.</p>
+<p>오른쪽 경로 버튼을 누르면 현재 시점에서 교내 보행로와 계단은 밝은 초록색, 차도는 진한 초록색으로 보여요. 다시 누르면 원래 색으로 돌아옵니다. 모형 속 연결을 표현한 것으로 실제 통행 안내와 다를 수 있어요.</p>
 <p>시간 막대를 움직여 빛의 변화를 살펴보세요. 저녁 6시부터 연등과 가로등이 켜지고 아침 6시에 꺼집니다. 재생하면 2분 동안 하루가 흐릅니다. 조형물 근접 시점에서는 연등을 숨깁니다. 오른쪽 아래 연등 버튼으로 다시 표시할 수 있어요.</p>
 <small>건물 형태와 지형, 조명은 디오라마에 맞게 재구성했습니다. 실제 점등 일정과는 다를 수 있습니다.<br>
 <a href="https://www.dongguk.edu/campus/map/seoul" target="_blank" rel="noopener">동국대학교 캠퍼스맵</a> · 지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors, ODbL</a><br>고도 <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen · USGS · NOAA</a> · 위성영상 참고 Esri / Vantor (2026. 1. 21.)</small>
 </dialog>
+</div>
 <script>/*APP*/</script></body></html>
