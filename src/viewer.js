@@ -1,3 +1,4 @@
+import {routeOverlay} from './route-overlay.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {eyeLevel} from './eye.js'
@@ -56,6 +57,7 @@ const views=[
 ]
 const $=s=>document.querySelector(s)
 let time=930,dirty=true,active=0
+let routing=false,overlay,previous
 const eye=eyeLevel(canvas,scene,()=>dirty=true)
 const currentCamera=()=>eye.active?eye.camera:camera
 function resize(){
@@ -72,6 +74,7 @@ const buttons=[],tags=[]
 const v3=(...v)=>new T.Vector3(...v)
 const framing=i=>{
   const w=views[i][4],r=innerWidth/innerHeight
+  if(i===6&&routing)return Math.max(720/r,innerHeight<510?690:584)
   if(i===11)return Math.max(w/1.78,86/r)
   if(i===10)return Math.max(w/1.78,90/r)
   return i===6?Math.max(880/r,695):Math.max(w/1.78,w*.66/r)
@@ -85,8 +88,8 @@ function festoon(on){
   dirty=true
 }
 $('#festoon').onclick=()=>festoon(!lanternObjects[0].visible)
-function select(i){
-  if(active!==i)festoon(i!==8&&i!==9)
+function select(i,keepLanterns=false){
+  if(active!==i&&!keepLanterns)festoon(i!==8&&i!==9)
   active=i
   buttons.forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
   const nav=$('nav'),b=buttons[i]
@@ -109,6 +112,13 @@ function animate(now){
   if(f===1)move=null
 }
 function view(i,instant=false){
+  if(routing&&i!==6)previous=null
+  if(routing&&i===6){
+    if(eye.active)setEye(false)
+    select(6,true)
+    fly(v3(innerWidth<630?71:44,6,-12),100/framing(6),0,PI*.402,instant)
+    return
+  }
   const [,x,y,z,,angle,elev]=views[i]
   if(eye.active){
     if(i===6)setEye(false)
@@ -165,6 +175,28 @@ function setEye(on){
   btn.querySelector('span').textContent=on?'모형':'눈높이'
   if(!on)view(active,true)
 }
+function showRoutes(on,overview=true,instant=false){
+  if(on===routing)return
+  if(on){
+    previous={active,eye:eye.active,target:controls.target.clone(),zoom:camera.zoom,
+      az:controls.getAzimuthalAngle(),el:PI/2-controls.getPolarAngle()}
+    if(overview&&eye.active)setEye(false)
+    overlay??=routeOverlay(scene,model)
+  }
+  routing=on
+  overlay.set(on)
+  document.body.classList.toggle('routing',on)
+  $('#routes').setAttribute('aria-pressed',on)
+  if(on&&overview)view(6,instant)
+  else if(!on&&previous&&active===6){
+    const p=previous
+    select(p.active,true)
+    if(p.eye)setEye(true)
+    else fly(p.target,p.zoom,p.az,p.el,instant)
+  }
+  dirty=true
+}
+$('#routes').onclick=()=>showRoutes(!routing)
 $('#eye').onclick=()=>setEye(!eye.active)
 $('#in').onclick=()=>eye.active?eye.zoom(1.3):fly(undefined,camera.zoom*1.42)
 $('#out').onclick=()=>eye.active?eye.zoom(1/1.3):fly(undefined,camera.zoom/1.42)
@@ -178,11 +210,11 @@ $('#info').onclick=()=>$('dialog').showModal()
 $('dialog button').onclick=()=>$('dialog').close()
 $('dialog').onclick=e=>{if(e.target===$('dialog')&&!e.target.matches(':hover'))e.target.close()}
 $('#save').onclick=()=>{
-  renderer.render(scene,currentCamera())
+  dirty=true;draw()
   const a=document.createElement('a')
   a.href=canvas.toDataURL('image/png')
   const clock=$('output').textContent.replace(':','')
-  a.download='동국대학교-'+views[active][0]+(eye.active?'-눈높이':'')+'-'+clock+'.png'
+  a.download='동국대학교-'+views[active][0]+(routing?'-경로':'')+(eye.active?'-눈높이':'')+'-'+clock+'.png'
   a.click()
 }
 let lastTap
@@ -201,7 +233,8 @@ function draw(){
   if(!dirty)return
   const span=100/camera.zoom
   if(eye.active)eye.light(time)
-  light(time,eye.active?eye.camera.position:controls.target,eye.active?110:span*Math.max(innerWidth/innerHeight,1),eye.active)
+  light(time,eye.active?eye.camera.position:controls.target,eye.active?110:span*Math.max(innerWidth/innerHeight,1),eye.active,routing)
+  if(routing)overlay.update(currentCamera(),innerHeight)
   renderer.render(scene,currentCamera())
   $('#north svg').style.transform='rotate('+((eye.active?eye.camera.rotation.y:controls.getAzimuthalAngle())-Math.atan(1/3))+'rad)'
   const len=[1,2,5,10,20,30,50,100,200,500].filter(x=>x*innerHeight/span<=95).at(-1)||1
@@ -233,7 +266,7 @@ function loop(now){
 }
 function fit(){
   resize()
-  controls.minZoom=100/(framing(6)*1.24)
+  controls.minZoom=100/(Math.max(880/(innerWidth/innerHeight),695)*1.24)
   controls.maxZoom=12
   if(eye.active)eye.resize()
   else view(active,true)
@@ -250,6 +283,7 @@ if(place>=0){
   view(place,true)
   if(params.get('eye')==='1'&&place!==6)setEye(true)
 }
+if(params.get('routes')==='1')showRoutes(true,place<0||place===6,true)
 const stamp=params.get('time')
 if(/^([01]\d|2[0-3]):[0-5]\d$/.test(stamp))setTime(+stamp.slice(0,2)*60+Number(stamp.slice(3)))
 requestAnimationFrame(loop)

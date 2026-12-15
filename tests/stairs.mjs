@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {lights} from '../src/mesh.js'
 import {campus} from '../src/model.js'
+import {checkNetwork} from './network.mjs'
 
 const model=campus()
 const lane=new T.Box3(new T.Vector3(-170,-12,9),new T.Vector3(-113,8,17))
@@ -82,3 +83,4 @@ for(const key of ['교명','영문','건물명']){
   assert.ok(!lights.some(([m])=>m===edge.material),key+' side walls should remain dark')
 }
 console.log('남산학사 교명·영문·건물명 발광면과 측면 확인 완료')
+checkNetwork()

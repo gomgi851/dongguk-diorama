@@ -8,6 +8,12 @@ import {alley,alleyGround,alleyCorridors} from './alley.js'
 import {wonheungFront,wonheungGround} from './wonheung.js'
 import {restGarden} from './garden.js'
 export const shadows=[], exclusions=[]
+// Centre lines in world coordinates, recorded after the walks have been
+// extended, divided into flights, or replaced by custom geometry.
+export const routeLines=[]
+export function traceRoute(points,kind='walk'){
+  routeLines.push({kind,points})
+}
 const mix=(a,b,v)=>a+(b-a)*v
 // Tie each junction to a common height. These are local design elevations,
 // interpolated between the terraces rather than individual survey readings.
@@ -60,6 +66,10 @@ function dormDrive(){
   exclude([[-193.8,12.8],stairStart],5)
   const y=x=>-14.33+3.62*clamp((x+189.6)/20)
   const z=x=>12.4-(x+169.6)*.4/24.2
+  const drive=[-193.8,-189.6,-169.6]
+  traceRoute(drive.map(x=>[x,y(x),z(x)]),'road')
+  traceRoute([[-193.8,y(-193.8),z(-193.8)],...drive.map(x=>[x,y(x)+.065,z(x)+2.34]),
+    [-169.6,y(-169.6),z(-169.6)]])
   function strip(a,b,left,right,h,c){
     const p=(x,t)=>P(x,y(x)+h,z(x)+t)
     quad(p(a,left),p(a,right),p(b,right),p(b,left),c)
@@ -93,6 +103,11 @@ function engineeringStairs(){
   group('신공학관 108계단')
   exclude([stairStart,stairEnd],6.4)
   local(-169.6,0,12.4,Math.atan2(1.1,56),()=>{
+    // Keep the two walking lines clear of the centre handrail.
+    for(const z of [-1.4,1.4]){
+      traceRoute([P(0,-10.71,0),...stairProfile.map(([x,,y])=>P(x,y+.29,z)),
+        P(stairLength,4.95,z),P(stairLength,4.95,0)])
+    }
     const metal=0x495953
     for(const [a,b,y,h] of stairProfile){
       const count=h===y?1:12,w=(b-a)/count
@@ -458,6 +473,19 @@ function road(pts,width,service,lane=true,own=pts,split=true){
       return
     }
   }
+  // Exclude off-campus residential streets. Keep the service road beside
+  // Information and Culture Hall and the short approach to the dormitory.
+  if(lane||outerRoads.some(([type,line])=>type==='service'&&line===own)){
+    const line=[]
+    for(let i=1;i<pts.length;i++){
+      const [x,z]=pts[i-1],[a,b]=pts[i],n=Math.ceil(hypot(a-x,b-z)/1.5)
+      for(let k=i===1?0:1;k<=n;k++){
+        const u=mix(x,a,k/n),v=mix(z,b,k/n)
+        line.push([u,grade(u,v)+.251,v])
+      }
+    }
+    traceRoute(line,service?'road':'walk')
+  }
   const layer=(w,y,c)=>{
     for(let i=1;i<pts.length;i++){
       const [x,z]=pts[i-1],[a,b]=pts[i],dx=a-x,dz=b-z,L=hypot(dx,dz)
@@ -726,6 +754,7 @@ function stairway(pts,width=3.65){
     const at=(c,o)=>[x+cos(ang)*c-sin(ang)*o,z+sin(ang)*c+cos(ang)*o]
     local(x,0,z,ang,()=>{
       const rail=[]
+      traceRoute(steps.flatMap(([t0,t1,top,flat])=>flat?[P(t0,top,0),P(t1,top,0)]:[]))
       for(const [t0,t1,top,flat] of steps){
         const w=t1-t0,c=(t0+t1)/2
         if(w<.01)continue

@@ -10,6 +10,14 @@
 
 [캠퍼스 전경](dist/Overview.png) · [야경](dist/Night.png) · [코끼리상](dist/Elephants.png) · [부처님상](dist/Buddha.png) · [만해광장](dist/Manhae.png) · [108계단과 진입 차도](dist/Stairs.png) · [남산학사](dist/Namsan.png) · [남산학사 입구](dist/Gate.png) · [학생회관 야간 간판](dist/Union.png)
 
+## 교내 경로 보기
+
+오른쪽 **경로** 버튼을 누르면 건물과 나무의 색이 옅어지고 캠퍼스 전경에 길이 표시됩니다. **밝은 초록색**은 보행로와 계단, **굵은 진초록색**은 차도입니다. 아래에서 장소를 골라 확대해도 경로가 유지됩니다. 다시 **경로** 버튼을 누르면 원래 색으로 돌아옵니다.
+
+주소 끝에 `?routes=1`을 붙여 바로 시작하거나 `?routes=1&view=팔정도&time=20:30`으로 장소와 시각을 지정할 수 있습니다. 일부 광장과 계단참의 연결은 모형을 기준으로 추정해 실제 통행로와 다를 수 있습니다.
+
+![교내 보행로와 차도](dist/Routes.png)
+
 ## 눈높이로 둘러보기
 
 오른쪽 **눈높이** 버튼을 누른 다음 아래에서 장소를 고르세요. 팔정도 연등 아래, 만해광장 돌계단, 108계단 초입, 남산학사 입구 등 12곳에서 드래그로 시선을 돌리고 휠이나 두 손가락으로 확대할 수 있습니다. **모형** 버튼으로 돌아오면 같은 장소를 위에서 볼 수 있습니다.
@@ -41,10 +49,11 @@
 Node.js와 npm 환경에서 `npm ci` 후 실행합니다.
 
 - `npm run dev`는 http://127.0.0.1:4181 에서 개발용 뷰어를 실행합니다. 새로고침하면 코드 변경 사항이 반영됩니다.
-- `npm test`는 완성된 모델에서 108계단 양쪽의 디딤판과 계단참 236곳, 남산학사 아래 두 통로와 차도 표면, 학생회관 간판의 발광 재질을 검사합니다.
+- `npm test`는 완성된 모델에서 108계단 양쪽의 디딤판과 계단참 236곳, 남산학사 아래 두 통로와 차도 표면, 학생회관 간판의 발광 재질과 교내 경로의 3차원 연결 상태를 검사합니다.
 - `npm run build`는 HTML 뷰어를 생성합니다.
 - `npm run signs`는 입구 간판만 `dist/Namsan-Signs.glb`로 내보냅니다. 한글 건물명과 영문 윤곽은 `src/letters.js`에 있습니다.
 - `npm run model`은 GLB를 생성합니다. 내보낸 파일을 다시 로드해 삼각형 수가 같은지 검사합니다. 반복 수목은 같은 지오메트리를 공유합니다.
+- 경로 연결은 `src/network.js`, 경로 표시와 모형 색상 전환은 `src/route-overlay.js`에서 조정합니다.
 - 눈높이 카메라와 하늘은 `src/eye.js`, 지형과 도로, 주차장, 교문은 `src/land.js`, 명진관과 일반 건물, 출입구, 정각교는 `src/architecture.js`, 건물 안의 높은 동과 낮은 동은 `src/massing.js`, 건물별 외장(벽 재료와 색, 창 형식, 현관)은 `src/facades.js`, 정각원과 종각은 `src/temple.js`, 팔정도와 연등은 `src/plaza.js`, 코끼리상과 부처님상은 `src/monuments.js`, 만해광장은 `src/manhae.js`, 대운동장은 `src/stadium.js`, 신공학관 광장과 도서관 길은 `src/alley.js`, 원흥관 동쪽 앞마당과 로비는 `src/wonheung.js`, 명진관 뒤뜰 쉼터는 `src/garden.js`, 상록원은 `src/sangnok.js`, 남산학사는 `src/namsan.js`, 교명과 로고는 `src/sign.js`, 학생회관의 탑 머리와 옥상 간판은 `src/union.js`, 건물 이름 간판의 한글 글자는 `src/hangul.js`, 수목은 `src/forest.js`, 점등 시각은 `src/light.js`에서 조정합니다.
 
 ## 자료와 해석

@@ -1,7 +1,7 @@
 import {buildingName} from './letters.js'
 import {namsan} from './namsan.js'
 import {buildings,entrances,streets,paths,bridges} from './footprints.js'
-import {grade,inside,exclude,walkway} from './land.js'
+import {grade,inside,exclude,walkway,traceRoute} from './land.js'
 import {parts} from './massing.js'
 import {styleOf,facade} from './facades.js'
 import {sangnokwon} from './sangnok.js'
@@ -598,6 +598,7 @@ function footbridge(){
     const [x,z]=pts[0],[a,b]=pts.at(-1),L=hypot(a-x,b-z)
     const end=levels.get('혜화관'),y0=grade(x,z)+.26
     const y1=end?end.y0+bridgeFloors['혜화관']*end.floor:grade(a,b)+.26
+    traceRoute([[x,y0,z],[a,y1,b]])
     const len=L-2.1,n=Math.ceil(len/1.6),h=t=>y0+(y1-y0)*t/len
     exclude([[x,z],[a,b]],2.4)
     local(x,0,z,Math.atan2(b-z,a-x),()=>{

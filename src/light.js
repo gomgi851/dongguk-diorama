@@ -98,11 +98,11 @@ void main(){float a=texture2D(map,vUv).a*opacity;if(a<.004)discard;gl_FragColor=
   const C=n=>new T.Color(n)
   const signColors={'sign-word':0xfff4e7,'sign-red':0xff4f14,'sign-orange':0xff9005,'sign-yellow':0xffcb06}
   let last='',shadowKey=''
-  function update(minutes,target,width,perspective=false){
+  function update(minutes,target,width,perspective=false,routing=false){
     const t=minutes/60
     const day=smooth(5.6,7.4,t)*(1-smooth(16.9,19.1,t)),noon=smooth(6,10,t)*(1-smooth(15,18,t))
     const on=max(1-smooth(5.6,6,t),smooth(18,18.42,t))
-    const key=minutes+''
+    const key=minutes+'/'+routing
     if(key!==last){
       shrineLight.intensity=44*on
       pondLight.intensity=88*on
@@ -126,7 +126,7 @@ void main(){float a=texture2D(map,vUv).a*opacity;if(a<.004)discard;gl_FragColor=
         m.emissiveIntensity=on*(k==='lantern'?1.72:k==='lamp'?2.3:.65)
       }
       glowUniforms.opacity.value=on*.82;pool.opacity=on*.58
-      sprites.visible=on>0
+      sprites.visible=on>0&&!routing
       last=key
     }
     glowUniforms.limit.value=perspective?248/innerHeight:150*width/Math.max(innerWidth,innerHeight)
