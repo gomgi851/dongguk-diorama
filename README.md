@@ -1,5 +1,7 @@
 # 동국대학교 서울캠퍼스의 가을
 
+[**웹에서 바로 보기**](https://gomgi851.github.io/dongguk-diorama/) · [교내 경로](https://gomgi851.github.io/dongguk-diorama/?routes=1) · [팔정도 야경](https://gomgi851.github.io/dongguk-diorama/?time=20:30)
+
 동국대학교 서울캠퍼스를 가을 풍경으로 재구성한 비공식 3D 디오라마입니다. 팔정도와 만해광장 등을 둘러보고 시각을 바꿔 연등이 켜지는 모습을 볼 수 있습니다.
 
 [HTML 뷰어 다운로드](https://github.com/gomgi851/dongguk-diorama/releases/latest/download/Dongguk.html) · [편집용 GLB 모델 다운로드](https://github.com/gomgi851/dongguk-diorama/releases/latest/download/Dongguk.glb)
@@ -50,7 +52,7 @@ Node.js와 npm 환경에서 `npm ci` 후 실행합니다.
 
 - `npm run dev`는 http://127.0.0.1:4181 에서 개발용 뷰어를 실행합니다. 새로고침하면 코드 변경 사항이 반영됩니다.
 - `npm test`는 완성된 모델에서 108계단 양쪽의 디딤판과 계단참 236곳, 남산학사 아래 두 통로와 차도 표면, 학생회관 간판의 발광 재질과 교내 경로의 3차원 연결 상태를 검사합니다.
-- `npm run build`는 HTML 뷰어를 생성합니다.
+- `npm run build`는 다운로드용 HTML과 웹 공개용 `docs/`를 생성합니다. `main` 브랜치에 `docs/` 변경 사항을 푸시하면 GitHub Pages에 반영됩니다.
 - `npm run signs`는 입구 간판만 `dist/Namsan-Signs.glb`로 내보냅니다. 한글 건물명과 영문 윤곽은 `src/letters.js`에 있습니다.
 - `npm run model`은 GLB를 생성합니다. 내보낸 파일을 다시 로드해 삼각형 수가 같은지 검사합니다. 반복 수목은 같은 지오메트리를 공유합니다.
 - 경로 연결은 `src/network.js`, 경로 표시와 모형 색상 전환은 `src/route-overlay.js`에서 조정합니다.
