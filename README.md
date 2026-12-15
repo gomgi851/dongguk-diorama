@@ -59,6 +59,12 @@ Node.js와 npm 환경에서 `npm ci` 후 실행합니다.
 - 경로 연결은 `src/network.js`, 경로 표시와 모형 색상 전환은 `src/route-overlay.js`에서 조정합니다.
 - 눈높이 카메라와 하늘은 `src/eye.js`, 지형과 도로, 주차장, 교문은 `src/land.js`, 명진관과 일반 건물, 출입구, 정각교는 `src/architecture.js`, 건물 안의 높은 동과 낮은 동은 `src/massing.js`, 건물별 외장(벽 재료와 색, 창 형식, 현관)은 `src/facades.js`, 정각원과 종각은 `src/temple.js`, 팔정도와 연등은 `src/plaza.js`, 코끼리상과 부처님상은 `src/monuments.js`, 만해광장은 `src/manhae.js`, 대운동장은 `src/stadium.js`, 신공학관 광장과 도서관 길은 `src/alley.js`, 원흥관 동쪽 앞마당과 로비는 `src/wonheung.js`, 명진관 뒤뜰 쉼터는 `src/garden.js`, 상록원은 `src/sangnok.js`, 남산학사는 `src/namsan.js`, 교명과 로고는 `src/sign.js`, 학생회관의 탑 머리와 옥상 간판은 `src/union.js`, 건물 이름 간판의 한글 글자는 `src/hangul.js`, 수목은 `src/forest.js`, 점등 시각은 `src/light.js`에서 조정합니다.
 
+## 화면 글꼴
+
+[Neo둥근모 v1.601](https://github.com/neodgm/neodgm/releases/tag/v1.601) · © 2017–2021 Eunbin Jeong (Dalgona.) · [SIL Open Font License 1.1](src/fonts/LICENSE.txt)
+
+공식 WOFF2 파일과 라이선스 원문을 HTML에 포함합니다. 오른쪽 위 ⓘ에서 [글꼴 홈페이지](https://neodgm.dalgona.dev/)를 열거나 라이선스 원문을 펼쳐 볼 수 있습니다.
+
 ## 자료와 해석
 
 - [동국대학교 캠퍼스맵](https://www.dongguk.edu/campus/map/seoul)과 [Esri World Imagery의 해당 지점 촬영 정보](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/9/query?geometry=127%2C37.5582&geometryType=esriGeometryPoint&inSR=4326&outFields=*&returnGeometry=false&f=json)를 참고했습니다. 2026년 1월 21일 Vantor WV02 위성영상에서 건물 지붕과 광장 윤곽, 길의 방향을 대조했습니다. 원본 영상은 모델에 포함하지 않았습니다.

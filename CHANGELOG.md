@@ -1,5 +1,11 @@
 # 변경 기록
 
+## v1.8.2 · 2026-12-15
+
+- 메뉴와 장소 이름, 시간 표시, 경로 범례, 정보 창에 [Neo둥근모](https://neodgm.dalgona.dev/)를 적용했습니다. 건물의 입체 간판은 기존 형태를 유지합니다.
+- 오른쪽 위 ⓘ에서 글꼴 제작자와 [SIL Open Font License 1.1](https://github.com/neodgm/neodgm/blob/v1.601/LICENSE.txt) 원문을 확인할 수 있습니다. 다운로드용 HTML에도 글꼴과 원문이 들어 있습니다.
+- [웹에서 바로 보기](https://gomgi851.github.io/dongguk-diorama/) · [교내 경로](https://gomgi851.github.io/dongguk-diorama/?routes=1)
+
 ## v1.8.1 · 2026-12-15
 
 - [웹에서 바로 보기](https://gomgi851.github.io/dongguk-diorama/)와 [교내 경로 전경](https://gomgi851.github.io/dongguk-diorama/?routes=1)을 로그인이나 설치 없이 열 수 있습니다.

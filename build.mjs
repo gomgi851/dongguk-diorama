@@ -3,7 +3,13 @@ import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises'
 import http from 'node:http'
 async function bundle(){
   const result=await build({entryPoints:['src/viewer.js'],bundle:true,minify:true,format:'iife',write:false})
-  return (await readFile('src/index.html','utf8')).replace('/*APP*/',()=>result.outputFiles[0].text)
+  // Keep the offline viewer self-contained, including the original font notice.
+  const font=await readFile('src/fonts/neodgm.woff2','base64')
+  const license=await readFile('src/fonts/LICENSE.txt','utf8')
+  return (await readFile('src/index.html','utf8'))
+    .replace('/*NEODGM*/',font)
+    .replace('<!--OFL-->',()=>license.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'))
+    .replace('/*APP*/',()=>result.outputFiles[0].text)
 }
 await mkdir('dist',{recursive:true})
 const html=await bundle()
