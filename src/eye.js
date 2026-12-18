@@ -78,6 +78,23 @@ export function eyeLevel(canvas,scene,redraw){
     }
     redraw()
   }
+  // Stand anywhere, such as at the visitor's own GPS position.
+  function place(x,y,z,yaw,pitch=0){
+    gateView=false
+    pointers.clear()
+    sky.visible=true
+    scene.fog=haze
+    camera.zoom=1
+    baseFov=56
+    goto(x,y,z)
+    orient(yaw,pitch)
+    resize()
+  }
+  function goto(x,y,z){
+    camera.position.set(x,y,z)
+    sky.position.copy(camera.position)
+    redraw()
+  }
   function zoom(factor){
     camera.zoom=clamp(camera.zoom*factor,.82,3.8)
     camera.updateProjectionMatrix()
@@ -116,5 +133,5 @@ export function eyeLevel(canvas,scene,redraw){
     e.preventDefault()
     zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode===1?16:1),-180,180)*.002))
   },{passive:false})
-  return {camera,show,orient,zoom,resize,light,get active(){return sky.visible}}
+  return {camera,show,place,goto,orient,zoom,resize,light,get active(){return sky.visible}}
 }

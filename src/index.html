@@ -33,8 +33,11 @@ input::-moz-range-thumb{border:3px solid white;background:var(--ink);border-radi
 #play{background:#3b3129;color:#fffaf3;width:38px;height:38px}#play:hover{background:var(--accent)}#play svg{fill:currentColor;stroke:none;width:18px}
 .icon{width:46px;height:46px}.side{right:var(--pad);top:50%;transform:translateY(-50%);flex-direction:column;gap:10px}
 .zoom{display:grid;justify-items:center}.zoom i{height:1px;width:24px;background:#dfd9cc}
-#eye,#routes{flex-direction:column;font-size:12px;line-height:1;gap:1px}
-#eye svg,#routes svg{width:19px;height:19px}
+#eye,#routes,#locate{flex-direction:column;font-size:12px;line-height:1;gap:1px}
+#eye svg,#routes svg,#locate svg{width:19px;height:19px}
+#locate i{display:flex;font-style:normal}#locate.live{color:#1769d6}
+#note{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(var(--pad),env(safe-area-inset-bottom)) + 66px);width:max-content;max-width:min(92vw,440px);padding:9px 17px;font-size:15px;line-height:1.4;text-align:center;word-break:keep-all;pointer-events:none;border-radius:18px}
+#note[hidden]{display:none}
 #north svg{width:38px;height:38px;stroke:none;fill:currentColor}
 body.eye .scale span,body.eye .scale b{display:none}
 body.eye .scale{justify-content:end}
@@ -46,6 +49,7 @@ nav svg{width:17px;height:17px}
 button[aria-pressed=true]:not(#play){background:var(--accent);color:white;box-shadow:inset 0 1px 1px #fff4,0 2px 6px #923a1425}
 #routes{color:#087246}
 button#routes[aria-pressed=true]{background:#007c4f;color:white}
+button#locate[aria-pressed=true]{background:#1f7bf2;color:white;box-shadow:inset 0 1px 1px #fff4,0 2px 6px #0f4fa830}
 #legend{display:none;position:fixed;left:var(--pad);top:calc(var(--pad) + 74px);gap:14px;padding:9px 15px;font-size:14px;pointer-events:none}
 .routing #legend{display:flex}
 #legend span{display:flex;align-items:center;gap:6px}
@@ -76,7 +80,7 @@ dialog a{color:#ad4116;text-underline-offset:3px}
  .track{flex:1}#play{width:35px;height:35px}.side{gap:7px}.scale{font-size:14px}nav button{height:38px}
 }
 @media(max-height:510px){:root{--pad:10px}.brand{height:45px}.side{gap:4px}.icon{height:37px;width:37px}.actions{bottom:60px}nav button{height:32px}}
-@media(max-width:845px){#legend{top:79px}}
+@media(max-width:845px){#legend{top:79px}#note{bottom:138px}}
 @media(max-width:665px){#legend{top:135px;padding:7px 12px}}
 @media(max-height:570px){#legend{display:none!important}.side{gap:4px}.side .icon{height:35px;width:35px}.side{top:48%}}
 @media(max-height:450px){.side{flex-wrap:wrap-reverse;max-height:160px;align-content:end;top:46%}}
@@ -102,7 +106,9 @@ dialog a{color:#ad4116;text-underline-offset:3px}
 <button class="glass icon" id="routes" title="교내 경로" aria-label="교내 경로" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2.6"/><circle cx="19" cy="6" r="2.6"/><path d="M7.6 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8.4"/></svg><span>경로</span></button>
 <button class="glass icon" id="eye" title="눈높이 보기" aria-label="눈높이 보기" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg><span>눈높이</span></button>
 <button class="glass icon" id="home" title="첫 화면으로" aria-label="첫 화면으로"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8m-16-2v11h5v-6h4v6h5V9"/></svg></button>
+<button class="glass icon" id="locate" title="내 위치 보기" aria-label="내 위치 보기" aria-pressed="false"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 20.5 3.5l-7 17-2.3-7.7Z"/></svg></i><span>위치</span></button>
 </div>
+<div class="glass" id="note" role="status" aria-live="polite" hidden></div>
 <div class="scale"><b></b><span></span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 <nav class="glass" aria-label="캠퍼스 주요 장소"></nav>
 <div class="actions">
@@ -118,6 +124,7 @@ dialog a{color:#ad4116;text-underline-offset:3px}
 </section>
 <p>드래그로 시점을 돌리고, 휠이나 두 손가락으로 확대하세요. 우클릭 드래그나 두 손가락으로 이동할 수 있어요. 원하는 곳을 두 번 누르면 가까이 다가갑니다.</p>
 <p>오른쪽 눈 버튼을 누르면 선택한 장소에서 주변을 둘러볼 수 있어요. 드래그로 시선을 돌리고 휠이나 두 손가락으로 확대하세요. 다시 누르면 모형으로 돌아옵니다.</p>
+<p>오른쪽 위치 버튼을 누르면 휴대폰의 현재 위치가 파란 점으로, 바라보는 방향이 부채꼴로 표시돼요. 한 번 더 누르면 휴대폰을 돌리는 대로 모형도 같이 돌고, 다시 누르면 꺼집니다. 위치를 켠 채 눈 버튼을 누르면 지금 서 있는 자리에서 바라보는 쪽 풍경을 볼 수 있어요. 위치는 휴대폰 안에서만 쓰이고 어디에도 보내지 않아요.</p>
 <p>오른쪽 위 U 버튼이나 키보드의 U 키로 화면의 메뉴와 표시를 모두 숨길 수 있어요. U 키를 다시 누르거나 화면을 한 번 누르면 돌아옵니다.</p>
 <p>오른쪽 경로 버튼을 누르면 현재 시점에서 교내 보행로와 계단은 밝은 초록색, 차도는 진한 초록색으로 보여요. 다시 누르면 원래 색으로 돌아옵니다. 모형 속 연결을 표현한 것으로 실제 통행 안내와 다를 수 있어요.</p>
 <p>시간 막대를 움직여 빛의 변화를 살펴보세요. 저녁 6시부터 연등과 가로등이 켜지고 아침 6시에 꺼집니다. 재생하면 2분 동안 하루가 흐릅니다. 조형물 근접 시점에서는 연등을 숨깁니다. 오른쪽 아래 연등 버튼으로 다시 표시할 수 있어요.</p>

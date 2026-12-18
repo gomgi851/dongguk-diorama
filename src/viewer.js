@@ -2,6 +2,7 @@ import {routeOverlay} from './route-overlay.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {eyeLevel} from './eye.js'
+import {myLocation,toModel,yawOf} from './locate.js'
 import {campus} from './model.js'
 import {lighting} from './light.js'
 import {PI,cos,sin,clamp} from './mesh.js'
@@ -59,6 +60,9 @@ const $=s=>document.querySelector(s)
 let time=930,dirty=true,active=0
 let routing=false,overlay
 const eye=eyeLevel(canvas,scene,()=>dirty=true)
+const me=myLocation(scene,()=>dirty=true)
+// follow: null (free), 'center' (keep me in the middle) or 'heading' (also turn with the phone).
+let follow=null,eyeAtMe=false,grab=null
 const currentCamera=()=>eye.active?eye.camera:camera
 function resize(){
   const aspect=innerWidth/innerHeight
@@ -132,7 +136,7 @@ function view(i,instant=false){
 }
 for(const i of [6,0,8,9,1,7,10,11,12,2,3,4,5]){
   const b=document.createElement('button')
-  b.onclick=()=>view(i)
+  b.onclick=()=>{release();view(i)}
   b.innerHTML=(i===6?icon('<path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6-12v15"/>'):'')+views[i][0]
   buttons[i]=b;$('nav').append(b)
   if(i!==6){
@@ -165,14 +169,20 @@ function setEye(on){
   lastTap=null
   if(on&&active===6)select(0)
   controls.enabled=!on
-  eye.show(on?views[active][0]:null)
+  const wasAtMe=eyeAtMe
+  eyeAtMe=on&&!!follow&&!!me.state.position
+  if(eyeAtMe)standAtMe()
+  else eye.show(on?views[active][0]:null)
   document.body.classList.toggle('eye',on)
   const btn=$('#eye')
   btn.setAttribute('aria-pressed',on)
   btn.title=on?'모형으로 돌아가기':'눈높이 보기'
   btn.setAttribute('aria-label',btn.title)
   btn.querySelector('span').textContent=on?'모형':'눈높이'
-  if(!on)view(active,true)
+  if(!on){
+    if(wasAtMe&&follow&&me.state.position)centerOnMe(true)
+    else view(active,true)
+  }
 }
 // The overlay never changes the camera, even in eye-level mode.
 function showRoutes(on){
@@ -186,10 +196,130 @@ function showRoutes(on){
 }
 $('#routes').onclick=()=>showRoutes(!routing)
 $('#eye').onclick=()=>setEye(!eye.active)
+// My location: the button cycles follow → turn with the phone → off.
+// While the location is on but the view has been moved away, a tap re-centres.
+const locateIcons={
+  idle:icon('<path d="M3.5 10.5 20.5 3.5l-7 17-2.3-7.7Z"/>'),
+  center:icon('<path d="M3.5 10.5 20.5 3.5l-7 17-2.3-7.7Z" fill="currentColor"/>'),
+  heading:icon('<path d="M12 2.5 19 20.5l-7-3.6-7 3.6Z" fill="currentColor"/><path d="M12 2.5v14.4" stroke="#ffffffa8"/>')
+}
+let noteTimer
+function note(text,ms=4200){
+  const n=$('#note')
+  clearTimeout(noteTimer)
+  n.textContent=text;n.hidden=!text
+  if(text&&ms)noteTimer=setTimeout(()=>n.hidden=true,ms)
+}
+function turn(a,b){return Math.atan2(sin(a-b),cos(a-b))}
+function setFollow(mode){
+  follow=me.state.watching?mode:null
+  const b=$('#locate'),on=me.state.watching
+  b.setAttribute('aria-pressed',!!follow)
+  b.classList.toggle('live',on)
+  b.querySelector('i').innerHTML=locateIcons[follow??'idle']
+  b.querySelector('span').textContent=follow==='heading'?'방향':'위치'
+  b.title=!on?'내 위치 보기':follow==='center'?(me.state.heading==null?'내 위치 끄기':'휴대폰 방향으로 모형 돌리기'):follow==='heading'?'내 위치 끄기':'내 위치로 돌아가기'
+  b.setAttribute('aria-label',b.title)
+  if(follow==='heading'&&eyeAtMe&&eye.active)standAtMe()
+  dirty=true
+}
+const release=()=>{if(follow)setFollow(null)}
+function centerOnMe(instant=false){
+  const p=me.state.position
+  if(!p)return
+  if(eye.active&&eyeAtMe){standAtMe();return}
+  if(eye.active)setEye(false)
+  buttons.forEach(b=>b.setAttribute('aria-pressed',false))
+  const a=follow==='heading'&&me.state.heading!=null?yawOf(me.state.heading):controls.getAzimuthalAngle()
+  fly(p,Math.max(camera.zoom,.62),a,Math.max(PI/2-controls.getPolarAngle(),PI*.2),instant)
+}
+// Eye level 1.5 m above where the phone is, looking the way it faces.
+function standAtMe(){
+  const p=me.state.position,{heading,tilt}=me.state
+  if(!p)return
+  if(eye.active)eye.goto(p.x,p.y+1.2,p.z)
+  else eye.place(p.x,p.y+1.2,p.z,controls.getAzimuthalAngle(),0)
+  // Tilting the phone up or down tilts the view, as if looking through it.
+  if(follow==='heading'&&heading!=null)eye.orient(yawOf(heading),tilt==null?eye.camera.rotation.x:clamp(tilt*PI/180,-1.2,1.2))
+}
+// Ease the model towards my position and, in compass mode, my heading.
+function track(){
+  const p=me.state.position
+  if(!follow||!p||grab||eye.active)return
+  const t=controls.target,d=p.clone().sub(t)
+  let a=controls.getAzimuthalAngle(),changed=false
+  const e=PI/2-controls.getPolarAngle()
+  if(d.lengthSq()>1e-4){t.addScaledVector(d,.14);changed=true}
+  if(follow==='heading'&&me.state.heading!=null){
+    const diff=turn(yawOf(me.state.heading),a)
+    if(Math.abs(diff)>.002){a+=diff*.14;changed=true}
+  }
+  if(!changed)return
+  camera.position.set(900*cos(e)*sin(a),900*sin(e),900*cos(e)*cos(a)).add(t)
+  dirty=true
+}
+const far=m=>m<950?Math.round(m/10)*10+'m':(m/1000).toFixed(1)+'km'
+let wasInside=null
+me.on('fix',s=>{
+  if(!s.inside){
+    const [x,z]=toModel(s.lat,s.lon)
+    if(wasInside!==false)note('캠퍼스 밖에 있어요 · 팔정도에서 약 '+far(Math.hypot(x-13,z-5)),8000)
+    wasInside=false
+    return
+  }
+  if(wasInside!==true){
+    note('현재 위치 · 오차 약 '+Math.round(s.accuracy)+'m'+(s.accuracy>40?' (실외에서 더 정확해요)':''))
+    if(follow)centerOnMe()
+  }
+  wasInside=true
+  if(eyeAtMe&&eye.active)standAtMe()
+})
+let compass=false
+me.on('heading',()=>{
+  if(follow==='heading'&&eyeAtMe&&eye.active)standAtMe()
+  // The compass may start after the first tap; let the button offer it now.
+  if(!compass){compass=true;if(follow)setFollow(follow)}
+})
+me.on('error',e=>{
+  if(e.code==='motion'){note('방향 센서를 허용하지 않아 위치만 표시해요');return}
+  if(e.code===1){
+    me.stop();setFollow(null);wasInside=null;compass=false
+    note('위치 권한이 꺼져 있어요. Safari 주소창의 ‘가가’ 메뉴 › 웹 사이트 설정에서 위치를 허용해 주세요.',9000)
+  }else if(e.code===3&&me.state.lat==null)note('위치 신호를 기다리는 중…',0)
+  else if(e.code===2)note('위치를 찾지 못했어요. 잠시 후 다시 시도해 주세요.')
+})
+$('#locate').onclick=()=>{
+  if(!me.state.watching){
+    if(!me.start()){note('보안 연결(HTTPS) 주소에서만 위치를 쓸 수 있어요');return}
+    wasInside=null
+    setFollow('center')
+    note('위치를 찾는 중…',0)
+    return
+  }
+  if(!follow){setFollow('center');centerOnMe();return}
+  if(follow==='center'&&me.state.heading!=null){
+    setFollow('heading')
+    note('휴대폰을 돌리면 모형도 같이 돌아요')
+    if(!eye.active)centerOnMe()
+    return
+  }
+  const leaveEye=eyeAtMe&&eye.active
+  me.stop();setFollow(null);wasInside=null;compass=false;note('')
+  if(leaveEye)setEye(false)
+}
+// In eye level, dragging the view by hand takes over from the compass.
+let eyeDrag
+canvas.addEventListener('pointerdown',e=>{eyeDrag=eye.active&&follow==='heading'?{x:e.clientX,y:e.clientY}:null})
+canvas.addEventListener('pointermove',e=>{
+  if(eyeDrag&&Math.hypot(e.clientX-eyeDrag.x,e.clientY-eyeDrag.y)>8){eyeDrag=null;setFollow('center')}
+})
 $('#in').onclick=()=>eye.active?eye.zoom(1.3):fly(undefined,camera.zoom*1.42)
 $('#out').onclick=()=>eye.active?eye.zoom(1/1.3):fly(undefined,camera.zoom/1.42)
-$('#home').onclick=()=>{if(eye.active)setEye(false);view(0)}
-$('#north').onclick=()=>eye.active?eye.orient(Math.atan(1/3)):fly(undefined,undefined,Math.atan(1/3))
+$('#home').onclick=()=>{release();if(eye.active)setEye(false);view(0)}
+$('#north').onclick=()=>{
+  if(follow==='heading')setFollow('center')
+  eye.active?eye.orient(Math.atan(1/3)):fly(undefined,undefined,Math.atan(1/3))
+}
 $('#names').onclick=()=>{
   names=!names;$('#names').setAttribute('aria-pressed',names)
   $('#labels').style.display=names?'flex':'none';dirty=true
@@ -248,6 +378,8 @@ function draw(){
   if(eye.active)eye.light(time)
   light(time,eye.active?eye.camera.position:controls.target,eye.active?110:span*Math.max(innerWidth/innerHeight,1),eye.active,routing)
   if(routing)overlay.update(currentCamera(),innerHeight)
+  me.state.hideDot=eyeAtMe&&eye.active
+  me.update(currentCamera(),innerHeight)
   renderer.render(scene,currentCamera())
   dirty=false
   if(ui.hidden)return
@@ -275,7 +407,7 @@ function loop(now){
     if(fraction>=1){setTime((time+Math.floor(fraction))%1440);fraction%=1}
   }
   if(move)animate(now)
-  else if(!eye.active)controls.update()
+  else if(!eye.active){track();controls.update()}
   draw();requestAnimationFrame(loop)
 }
 function fit(){
@@ -283,10 +415,23 @@ function fit(){
   controls.minZoom=100/(Math.max(880/(innerWidth/innerHeight),695)*1.24)
   controls.maxZoom=12
   if(eye.active)eye.resize()
+  else if(follow&&me.state.position)centerOnMe(true)
   else view(active,true)
 }
 controls.addEventListener('change',()=>dirty=true)
-controls.addEventListener('start',()=>{move=null})
+controls.addEventListener('start',()=>{
+  move=null
+  grab={target:controls.target.clone(),a:controls.getAzimuthalAngle()}
+})
+// Panning away stops following; turning the model by hand stops only the compass.
+controls.addEventListener('end',()=>{
+  if(grab&&follow){
+    const px=100/(camera.zoom*innerHeight)
+    if(controls.target.distanceTo(grab.target)>24*px)setFollow(null)
+    else if(follow==='heading'&&Math.abs(turn(controls.getAzimuthalAngle(),grab.a))>.05)setFollow('center')
+  }
+  grab=null
+})
 window.addEventListener('resize',fit)
 $('#labels').style.display='none'
 setTime(time);play(false);fit()
